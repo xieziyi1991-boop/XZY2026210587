@@ -1,0 +1,22 @@
+{
+  "name": "ai-gap-mining-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "建筑工程管理文献助手 - 本机 PDF/DOI 基础能力与固定 Mock 缺口/选题演示",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/local-services.test.js test/http-integration.test.js"
+  },
+  "dependencies": {
+    "docx": "^9.16.2",
+    "express": "^5.3.0",
+    "ip-address": "10.7.7",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
+  }
+}

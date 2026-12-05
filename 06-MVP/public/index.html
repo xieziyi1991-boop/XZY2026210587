@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 缺口挖掘助手 · 交互原型</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --ink:#101828; --muted:#667085;
+    --line:#e4e7ec; --blue:#175cd3; --blue-soft:#eff4ff;
+    --green:#067647; --green-soft:#ecfdf3; --amber:#b54708; --amber-soft:#fffaeb;
+    --red:#b42318; --red-soft:#fef3f2; --purple:#6941c6; --purple-soft:#f4f3ff;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Microsoft YaHei","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif}
+  button,input,textarea,select{font:inherit}
+  button{cursor:pointer}
+  .prototype-ribbon{background:#101828;color:#fff;text-align:center;padding:8px 16px;font-size:12px;letter-spacing:.02em}
+  .app-header{max-width:1240px;margin:0 auto;padding:22px 24px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+  .brand h1{margin:0;font-size:20px;letter-spacing:-.02em}
+  .brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
+  .stepper{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .step{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;color:var(--muted);font-size:12px;white-space:nowrap}
+  .step .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#eaecf0;color:#475467;font-size:11px;font-weight:700}
+  .step.active{background:var(--blue-soft);color:var(--blue);font-weight:700}
+  .step.active .dot{background:var(--blue);color:#fff}
+  .step.done .dot{background:var(--green-soft);color:var(--green)}
+  .shell{max-width:1240px;margin:0 auto;padding:0 24px 70px}
+  .scenario-panel{background:#eef2ff;border:1px dashed #c7d2fe;border-radius:14px;padding:12px 16px;margin:14px 0 18px}
+  .scenario-panel summary{cursor:pointer;font-weight:700;color:#3538cd}
+  .scenario-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .scenario-buttons button{border:1px solid #c7d2fe;background:#fff;color:#3538cd;border-radius:999px;padding:6px 11px;font-size:12px}
+  .scenario-buttons button:hover{background:#e0eaff}
+  .hint{color:var(--muted);font-size:12px;margin:8px 0 0}
+  .page{display:none}
+  .page.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:22px 0 16px}
+  .kicker{color:var(--blue);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  h2{margin:4px 0 6px;font-size:26px;letter-spacing:-.02em}
+  h3{margin:0 0 10px;font-size:17px}
+  h4{margin:0 0 6px;font-size:14px}
+  p{margin:0 0 10px}
+  .muted{color:var(--muted)}
+  .small{font-size:12px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .hero{background:linear-gradient(135deg,#0b1f4d 0%,#123b7a 55%,#175cd3 100%);color:#fff;border-radius:22px;padding:34px;box-shadow:var(--shadow)}
+  .hero .kicker{color:#bfd3ff}
+  .hero h1{font-size:34px;line-height:1.25;margin:8px 0 12px;letter-spacing:-.03em}
+  .hero p{max-width:760px;color:#dbe7ff;font-size:15px}
+  .hero-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .hero-badges span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 10px;font-size:12px;color:#fff}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .grid-input{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+  .notice{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+  .checkline{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6}
+  .checkline input{margin-top:4px}
+  .hero-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .btn{border:1px solid transparent;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;background:#fff;color:var(--ink)}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.primary:hover{background:#1249a8}
+  .btn.secondary{border-color:#c7d2fe;background:#fff;color:#3538cd}
+  .btn.ghost{border-color:var(--line);background:#fff;color:#344054}
+  .btn.danger{border-color:#fecdca;background:#fff;color:var(--red)}
+  .btn:disabled{background:#eaecf0;color:#98a2b3;border-color:#eaecf0;cursor:not-allowed}
+  .btn.small{padding:6px 10px;font-size:12px}
+  .upload-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .divider{height:1px;background:var(--line);margin:16px 0}
+  .file-list{margin-top:12px;max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+  .file-table{width:100%;border-collapse:collapse;font-size:12px}
+  .file-table th{position:sticky;top:0;background:#f9fafb;text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .file-table td{padding:8px 10px;border-bottom:1px solid #f2f4f7;vertical-align:top}
+  .file-table tr:last-child td{border-bottom:none}
+  .file-name{max-width:360px;word-break:break-all}
+  .summary{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:12px;color:var(--muted);background:#fff}
+  .chip.success{background:var(--green-soft);border-color:#abefc6;color:var(--green)}
+  .chip.abstract{background:var(--amber-soft);border-color:#fedf89;color:var(--amber)}
+  .chip.failed{background:var(--red-soft);border-color:#fecdca;color:var(--red)}
+  .chip.pending{background:var(--blue-soft);border-color:#c7d2fe;color:var(--blue)}
+  .badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;border:1px solid transparent}
+  .badge.type{background:var(--purple-soft);color:var(--purple);border-color:#d9d6fe}
+  .badge.high{background:var(--green-soft);color:var(--green);border-color:#abefc6}
+  .badge.mid{background:var(--amber-soft);color:var(--amber);border-color:#fedf89}
+  .badge.low{background:#f2f4f7;color:#475467;border-color:#eaecf0}
+  .badge.full{background:var(--blue-soft);color:var(--blue);border-color:#c7d2fe}
+  .badge.abstract{background:var(--amber-soft);color:var(--amber);border-color:#fedf89}
+  .badge.f{background:#f2f4f7;color:#475467;border-color:#d0d5dd}
+  .badge.pending{background:var(--blue-soft);color:var(--blue);border-color:#c7d2fe}
+  .badge.extracted{background:var(--green-soft);color:var(--green);border-color:#abefc6}
+  .empty{text-align:center;color:var(--muted);padding:24px 12px;border:1px dashed #d0d5dd;border-radius:12px;background:#fcfcfd}
+  .alert{border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0;border:1px solid transparent}
+  .alert.error{background:var(--red-soft);border-color:#fecdca;color:var(--red)}
+  .alert.warn{background:var(--amber-soft);border-color:#fedf89;color:var(--amber)}
+  .alert.success{background:var(--green-soft);border-color:#abefc6;color:var(--green)}
+  .alert.info{background:var(--blue-soft);border-color:#c7d2fe;color:var(--blue)}
+  .hidden{display:none!important}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}
+  .field input,.field textarea,.field select{width:100%;border:1px solid #d0d5dd;border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink);outline:none}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:#84adff;box-shadow:0 0 0 3px #eff4ff}
+  .field textarea{min-height:62px;resize:vertical}
+  .field-error{color:var(--red);font-size:11px;min-height:16px;margin-top:3px}
+  .actionbar{position:sticky;bottom:0;z-index:5;background:rgba(245,247,251,.95);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 -4px 18px rgba(16,24,40,.04)}
+  .actionbar strong{display:block;font-size:14px}
+  .actionbar .small{margin-top:2px}
+  .filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}
+  .filter{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;color:#475467}
+  .filter.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+  .gap-list{display:grid;gap:12px}
+  .gap-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;box-shadow:var(--shadow)}
+  .gap-card.f-card{background:#fcfcfd;border-style:dashed;box-shadow:none}
+  .gap-top{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .gap-top .check{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:12px;color:#344054;font-weight:700}
+  .gap-card h3{font-size:16px;margin:4px 0 6px}
+  .gap-card .reason{font-size:12px;color:#475467;background:#f9fafb;border-radius:10px;padding:8px 10px;margin-top:10px}
+  .evidence{margin-top:10px;border-top:1px dashed var(--line);padding-top:9px}
+  .evidence summary{cursor:pointer;color:var(--blue);font-size:12px;font-weight:700}
+  .quote{background:#f9fafb;border-left:3px solid #84adff;border-radius:0 8px 8px 0;padding:8px 10px;margin:8px 0;font-size:12px;color:#344054}
+  .quote .meta{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+  .evidence-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .evidence-side{background:#f9fafb;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .f-section{margin-top:18px}
+  .f-section h3{font-size:15px;color:#475467;margin-bottom:8px}
+  .topic-list{display:grid;gap:14px}
+  .topic-card{border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px;box-shadow:var(--shadow)}
+  .topic-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:8px}
+  .topic-head h3{margin:0;font-size:17px}
+  .topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:10px}
+  .topic-field{border-top:1px solid #f2f4f7;padding-top:8px;font-size:12px}
+  .topic-field b{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
+  .feasibility{background:var(--green-soft);border:1px solid #abefc6;border-radius:10px;padding:9px 10px;margin-top:10px;font-size:12px}
+  .feasibility b{color:var(--green)}
+  .export-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:18px;align-items:start}
+  .preview h3{font-size:15px;margin:18px 0 6px}
+  .preview h3:first-child{margin-top:0}
+  .preview .preview-gap{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12px}
+  .preview ul{margin:4px 0 10px;padding-left:18px}
+  .preview li{margin:3px 0;font-size:12px}
+  .sticky-side{position:sticky;top:14px}
+  .toast{position:fixed;right:18px;top:64px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:360px}
+  .toast div{background:#101828;color:#fff;border-radius:10px;padding:10px 12px;font-size:12px;box-shadow:0 8px 24px rgba(16,24,40,.18)}
+  .toast div.error{background:var(--red)}
+  .overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:grid;place-items:center;z-index:100}
+  .overlay-card{background:#fff;border-radius:16px;padding:24px;width:min(460px,90vw);text-align:center;box-shadow:0 20px 50px rgba(16,24,40,.25)}
+  .spinner{width:34px;height:34px;border:3px solid #c7d2fe;border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress{height:6px;background:#eaecf0;border-radius:99px;overflow:hidden;margin:12px 0}
+  .progress span{display:block;height:100%;background:var(--blue);width:65%;animation:pulse 1.2s ease-in-out infinite alternate}
+  @keyframes pulse{from{width:25%}to{width:82%}}
+  .footer-note{color:var(--muted);font-size:11px;margin-top:24px;text-align:center}
+  @media (max-width:980px){.grid-2,.grid-input,.export-grid{grid-template-columns:1fr}.app-header{flex-direction:column}.sticky-side{position:static}}
+  @media (max-width:620px){.hero{padding:22px}.hero h1{font-size:26px}.topic-grid,.evidence-grid{grid-template-columns:1fr}.actionbar{align-items:flex-start;flex-direction:column}.shell{padding:0 14px 50px}.app-header{padding:18px 14px 0}}
+  @media print{.prototype-ribbon,.app-header,.scenario-panel,.actionbar,.no-print,.toast{display:none!important}.shell{padding:0}.card,.gap-card,.topic-card,.preview .preview-gap{box-shadow:none;break-inside:avoid}.page{display:block!important}.page:not(#page-export){display:none!important}}
+</style>
+</head>
+<body>
+<div class="prototype-ribbon" id="runtimeRibbon">当前为固定模拟演示：不分析你上传的论文，也不调用模型。真实模式需以 LLM_MODE=real 启动，并在页面逐次确认外部发送。</div>
+
+<header class="app-header">
+  <div class="brand">
+    <h1>AI 缺口挖掘助手</h1>
+    <p>建筑工程管理 · 开题选题 · 交互原型 v1.0</p>
+  </div>
+  <nav class="stepper" id="stepper" aria-label="六步主线">
+    <div class="step" data-step="upload"><span class="dot">1</span>上传</div>
+    <div class="step" data-step="parse"><span class="dot">2</span>解析</div>
+    <div class="step" data-step="gap"><span class="dot">3</span>缺口</div>
+    <div class="step" data-step="select"><span class="dot">4</span>勾选</div>
+    <div class="step" data-step="topic"><span class="dot">5</span>选题</div>
+    <div class="step" data-step="export"><span class="dot">6</span>导出</div>
+  </nav>
+</header>
+
+<main class="shell">
+  <details class="scenario-panel" open>
+    <summary>原型演示控制（模拟，不是真实分析）</summary>
+    <div class="scenario-buttons" id="scenarioButtons">
+      <button type="button" data-scenario="normal">正常流程</button>
+      <button type="button" data-scenario="mixed">解析混合（成功/仅摘要/失败）</button>
+      <button type="button" data-scenario="no-gaps">无正式缺口</button>
+      <button type="button" data-scenario="few-gaps">少量缺口（2 条）</button>
+      <button type="button" data-scenario="topic-fail">选题生成失败（可重试）</button>
+      <button type="button" data-scenario="export-fail">导出失败（可重试）</button>
+      <button type="button" data-scenario="all-fail">全部解析失败</button>
+      <button type="button" data-scenario="no-selection">未勾选缺口</button>
+      <button type="button" data-scenario="missing-constraints">约束缺失</button>
+      <button type="button" data-scenario="start">空任务 / 未确认提示</button>
+    </div>
+    <p class="hint">这些按钮只用于切换固定模拟状态，不会调用模型，也不代表真实文献分析。</p>
+  </details>
+
+  <!-- 开始页 -->
+  <section class="page" id="page-start">
+    <div class="hero">
+      <div class="kicker">建筑工程管理 · 文献缺口与选题</div>
+      <h1>从你手头的 10–30 篇文献里，<br>找到有原文证据的候选缺口</h1>
+      <p>上传中文文献，填写你的兴趣、可获取的数据/案例和可用时间；先看缺口与证据，再勾选值得做的方向，最后拿到 2–3 张可以拿去和导师讨论的候选选题卡。</p>
+      <div class="hero-badges">
+        <span>分步向导</span><span>原文证据</span><span>缺口 → 选题卡</span><span>Word + Markdown</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>适合 / 不适合</h3>
+        <p><b>适合：</b>已有 10–30 篇中文文本型 PDF，准备开题或梳理期刊选题，想先回答“我还能研究什么”。</p>
+        <p><b>不适合：</b>让工具替你联网找文献、做完整研究设计、写整篇综述；首版不做这些。</p>
+        <p class="small">结果只基于你提供的文献集，不代表领域全景，也不保证选题绝对新颖。</p>
+      </div>
+      <div class="card">
+        <h3>边界声明</h3>
+        <ul style="margin:0;padding-left:18px;color:#475467;font-size:13px">
+          <li>缺口是“候选”，需要你补充检索并与导师确认。</li>
+          <li>没有可定位原文片段的条目，不会进入正式缺口。</li>
+          <li>原型演示按钮和示例数据为模拟；真实模式仅在页面逐次确认后调用模型。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="notice">
+      <label class="checkline">
+        <input type="checkbox" id="noticeCheck">
+        <span><b>使用前确认：</b>我只能上传自己有权处理的文献，不上传涉密或受限制材料；我理解结果需要自行核对。</span>
+      </label>
+      <div class="hero-actions">
+        <button type="button" class="btn primary" id="startNewBtn" disabled>新建任务</button>
+        <span class="small" id="noticeHint">请先勾选左侧确认项。</span>
+      </div>
+      <div class="alert error hidden" id="taskError"></div>
+    </div>
+    <p class="footer-note" id="runtimeFooterNote">PDF 与提取文本只保存在本机数据目录。当前为固定模拟演示，不代表当前上传文献的分析结果；不会发送论文内容或调用模型 API。</p>
+  </section>
+
+  <!-- 文献与约束页 -->
+  <section class="page" id="page-input">
+    <div class="page-head">
+      <div>
+        <div class="kicker">第 2 页 · 文献与约束</div>
+        <h2>把你的文献和约束交给工具</h2>
+        <p class="muted" id="inputModeNote">PDF 接收、文本提取与 DOI 全文手动获取已实现。当前为固定模拟流程；不会分析当前真实文献。</p>
+      </div>
+      <button type="button" class="btn ghost" data-nav="start">返回开始页</button>
+    </div>
+
+    <div class="grid-input">
+      <div class="card">
+        <h3>文献接入</h3>
+        <div class="upload-row">
+          <input type="file" id="fileInput" accept=".pdf" multiple hidden>
+          <label for="fileInput" class="btn secondary">选择 PDF 文件</label>
+          <button type="button" class="btn ghost" id="demoFilesBtn">载入示例文献（12 篇，模拟）</button>
+          <button type="button" class="btn ghost" id="clearFilesBtn">清空</button>
+        </div>
+        <p class="small" id="inputFilesNote" style="margin-top:8px">真实选择文件会上传到本机数据目录；PDF 本机文本提取与 success/failed 判定已实现；DOI 元数据仅摘要、DOI 全文手动逐候选获取已实现；缺口和选题当前仅使用固定模拟语料演示，不分析你上传的论文。</p>
+        <div class="summary" id="fileSummary"></div>
+        <div class="file-list" id="fileList"></div>
+        <div class="upload-row" style="margin-top:10px">
+          <button type="button" class="btn secondary" id="extractTextBtn" disabled>提取并判定已接收 PDF（本机）</button>
+          <span class="small">逐页提取文本；至少 2 页、非空字符 ≥500 且中文比例 ≥50% 才判定全文成功。</span>
+        </div>
+
+        <div class="divider"></div>
+        <div class="field">
+          <label for="doiInput">DOI（每行一个）</label>
+          <textarea id="doiInput" placeholder="例如：10.1016/j.autcon.2024.105000"></textarea>
+          <div class="small">只接受 DOI，不接受网址；本机服务查询固定元数据服务，获取题录、摘要与候选链接数量。全文需在文献列表中手动逐候选获取，不会自动下载。</div>
+        </div>
+        <button type="button" class="btn ghost small" id="addDoiBtn">添加 DOI 元数据</button>
+        <div class="alert error hidden" id="inputError"></div>
+      </div>
+
+      <div class="card">
+        <h3>你的研究约束</h3>
+        <p class="small">三项必填，选题卡会逐项引用这些条件。</p>
+        <div class="field">
+          <label for="interest">兴趣方向 *</label>
+          <input id="interest" placeholder="例如：BIM 与智能建造在施工项目中的应用">
+          <div class="field-error" id="err-interest"></div>
+        </div>
+        <div class="field">
+          <label for="dataCase">可获取的数据 / 案例 *</label>
+          <textarea id="dataCase" placeholder="例如：可获取 2 家中小施工企业的项目资料与 6 位项目经理访谈"></textarea>
+          <div class="field-error" id="err-dataCase"></div>
+        </div>
+        <div class="field">
+          <label for="time">可用时间 *</label>
+          <select id="time">
+            <option value="">请选择</option>
+            <option>≤3 个月</option>
+            <option>3–6 个月</option>
+            <option>6–12 个月</option>
+            <option>1 年以上</option>
+          </select>
+          <div class="field-error" id="err-time"></div>
+        </div>
+        <div class="grid-2" style="margin-top:0">
+          <div class="field">
+            <label for="mentor">导师方向（选填）</label>
+            <input id="mentor" placeholder="例如：工程项目管理">
+          </div>
+          <div class="field">
+            <label for="method">方法偏好（选填）</label>
+            <input id="method" placeholder="例如：案例研究 / 问卷">
+          </div>
+        </div>
+        <button type="button" class="btn ghost small" id="fillConstraintsBtn">填入示例约束</button>
+        <p class="small" style="margin-top:10px">原型提示：不要把涉密项目信息填入约束文本框。</p>
+      </div>
+    </div>
+
+    <div class="alert warn hidden" id="externalSendPanel">
+      <b>外部发送确认（仅本次）</b>
+      <p id="externalSendSummary"></p>
+      <p class="small">发送对象为 DeepSeek。公开发布政策说明 API 输入可能被用于训练，且请求留存期限未明确。请确认你已获得发送这些材料的授权，并接受该风险。</p>
+      <label class="checkline">
+        <input type="checkbox" id="externalSendConsent">
+        <span>我确认仅将本任务中列出的文献发送给 DeepSeek，用于本次分析；不使用任务创建时的确认代替本确认。</span>
+      </label>
+    </div>
+
+    <div class="actionbar">
+      <div>
+        <strong id="analysisCostHint">预估费用：¥0.00（模拟）</strong>
+        <span class="small" id="analysisCostNote">实际费用以服务商账单为准；原型不会调用 API。</span>
+      </div>
+      <button type="button" class="btn primary" id="analyzeBtn">开始分析</button>
+    </div>
+  </section>
+
+  <!-- 缺口报告页 -->
+  <section class="page" id="page-gaps">
+    <div class="page-head">
+      <div>
+        <div class="kicker">第 3 页 · 缺口报告</div>
+        <h2>先看缺口，再看证据</h2>
+        <p class="muted">正式缺口按 A–E 分组；F 类只作为待验证线索，不能选入选题。</p>
+      </div>
+      <button type="button" class="btn ghost" data-nav="input">返回修改文献</button>
+    </div>
+
+    <div class="summary" id="gapSummary"></div>
+    <div id="gapNotice"></div>
+    <div class="filters" id="gapFilters">
+      <button type="button" class="filter active" data-filter="all">全部</button>
+      <button type="button" class="filter" data-filter="A">A</button>
+      <button type="button" class="filter" data-filter="B">B</button>
+      <button type="button" class="filter" data-filter="C">C</button>
+      <button type="button" class="filter" data-filter="D">D</button>
+      <button type="button" class="filter" data-filter="E">E</button>
+      <button type="button" class="filter" data-filter="F">待验证线索 F</button>
+    </div>
+    <div class="gap-list" id="gapList"></div>
+    <div class="f-section" id="fClueSection"></div>
+
+    <div class="actionbar">
+      <div>
+        <strong id="selectionInfo">已选 0 条正式缺口</strong>
+        <span class="small">建议先选 1–3 条最想做的；F 类不可选。</span>
+      </div>
+      <div>
+        <button type="button" class="btn ghost" id="exportGapsBtn" disabled>导出缺口报告</button>
+        <button type="button" class="btn primary" id="generateBtn" disabled>生成选题卡</button>
+      </div>
+    </div>
+    <div class="alert warn hidden" id="topicSendPanel">
+      <b>选题请求外部发送确认（仅本次）</b>
+      <p id="topicSendSummary"></p>
+      <p class="small">本次只发送所选缺口的描述、推理、必要文献显示名和研究约束，不发送全文或摘要全文。DeepSeek 可能用于训练，请求留存期限未明确。</p>
+      <label class="checkline">
+        <input type="checkbox" id="topicSendConsent">
+        <span>我确认将上述已选缺口信息和研究约束发送给 DeepSeek 生成本次选题卡。</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- 选题卡页 -->
+  <section class="page" id="page-topics">
+    <div class="page-head">
+      <div>
+        <div class="kicker">第 4 页 · 选题卡</div>
+        <h2>把缺口转成可讨论的候选选题</h2>
+        <p class="muted">每张卡都必须关联你勾选的正式缺口，并引用你填写的约束条件。</p>
+      </div>
+      <button type="button" class="btn ghost" data-nav="gaps">返回修改缺口选择</button>
+    </div>
+
+    <div id="topicNotice"></div>
+    <div class="topic-list" id="topicList"></div>
+
+    <div class="actionbar">
+      <div>
+        <strong id="topicCostHint">本次生成：¥0.00（模拟）</strong>
+        <span class="small" id="topicCostNote">重新生成前会再次显示预估费用；实际以服务商账单为准。</span>
+      </div>
+      <button type="button" class="btn primary" id="exportBtn">去导出</button>
+    </div>
+  </section>
+
+  <!-- 导出页 -->
+  <section class="page" id="page-export">
+    <div class="page-head">
+      <div>
+        <div class="kicker">第 5 页 · 导出</div>
+        <h2>整理成可交给导师的材料</h2>
+        <p class="muted">预览包含缺口、证据、选题卡、参考文献、生成说明和免责声明。</p>
+      </div>
+      <button type="button" class="btn ghost no-print" data-nav="topics">返回选题卡</button>
+    </div>
+
+    <div id="exportError"></div>
+    <div class="export-grid">
+      <div class="card preview" id="exportPreview"></div>
+      <aside class="card sticky-side no-print">
+        <h3>导出与收尾</h3>
+        <p class="small">原型下载为模拟文件；Word 使用 .doc 容器，不是真实 .docx。</p>
+        <div style="display:grid;gap:8px">
+          <button type="button" class="btn secondary" id="downloadMd">下载 Markdown（模拟）</button>
+          <button type="button" class="btn secondary" id="downloadWord">下载 Word（模拟 .doc）</button>
+          <button type="button" class="btn ghost" id="printBtn">浏览器打印 / PDF（模拟）</button>
+        </div>
+        <div class="divider"></div>
+        <p class="small"><b>结果保留：</b>30 天，可提前删除；不建立长期历史库。</p>
+        <p class="small"><b>原始文件：</b>分析完成后删除原始 PDF 与全文中间文件；重跑需重新上传。</p>
+        <div class="divider"></div>
+        <button type="button" class="btn danger" id="deleteTask">删除任务</button>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+<div class="overlay hidden" id="analysisOverlay">
+  <div class="overlay-card">
+    <div class="spinner"></div>
+    <h3 style="margin:0 0 4px">正在模拟分析…</h3>
+    <p class="small">原型不会解析 PDF、不会调用 API。这里只演示等待与进度状态。</p>
+    <div class="progress"><span></span></div>
+    <p class="small" style="margin:0">阶段：解析确认 → 证据抽取 → 缺口归纳</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const MB = 1024 * 1024;
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  const SAMPLE_CONSTRAINTS = {
+    interest: "BIM 与智能建造在施工项目中的应用",
+    dataCase: "可获取 2 家中小施工企业的项目资料与 6 位项目经理访谈",
+    time: "3–6 个月",
+    mentor: "工程项目管理",
+    method: "案例研究 + 问卷"
+  };
+
+  const NORMAL_FILES = [
+    {name:"01_BIM协同管理在大型公共项目中的应用.pdf", bytes:2.4*MB, status:"success", reason:""},
+    {name:"02_智能建造技术采纳研究.pdf", bytes:2.1*MB, status:"success", reason:""},
+    {name:"03_装配式建筑成本管理研究.pdf", bytes:1.9*MB, status:"success", reason:""},
+    {name:"04_工程项目风险预警研究.pdf", bytes:2.6*MB, status:"success", reason:""},
+    {name:"05_绿色施工评价体系研究.pdf", bytes:1.7*MB, status:"success", reason:""},
+    {name:"06_EPC总承包项目协同管理.pdf", bytes:2.8*MB, status:"success", reason:""},
+    {name:"07_建筑碳排放测算方法研究.pdf", bytes:2.2*MB, status:"success", reason:""},
+    {name:"08_施工安全管理行为研究.pdf", bytes:1.6*MB, status:"success", reason:""},
+    {name:"09_施工企业数字化转型研究.pdf", bytes:2.3*MB, status:"success", reason:""},
+    {name:"10_工程变更管理研究.pdf", bytes:1.8*MB, status:"abstract", reason:"仅获取摘要"},
+    {name:"11_项目经理胜任力研究.pdf", bytes:1.5*MB, status:"abstract", reason:"仅获取摘要"},
+    {name:"12_既有建筑改造项目案例.pdf", bytes:3.1*MB, status:"failed", reason:"扫描件/图片型 PDF，未检测到可读文本"}
+  ];
+
+  const MIXED_FILES = [
+    {name:"01_BIM协同管理研究.pdf", bytes:2.0*MB, status:"success", reason:""},
+    {name:"02_智能建造采纳研究.pdf", bytes:2.1*MB, status:"success", reason:""},
+    {name:"03_装配式建筑成本研究.pdf", bytes:1.9*MB, status:"success", reason:""},
+    {name:"04_工程项目风险研究.pdf", bytes:2.4*MB, status:"success", reason:""},
+    {name:"05_绿色施工评价研究.pdf", bytes:1.7*MB, status:"success", reason:""},
+    {name:"06_EPC协同管理研究.pdf", bytes:2.6*MB, status:"success", reason:""},
+    {name:"07_建筑碳排放研究.pdf", bytes:1.8*MB, status:"abstract", reason:"仅获取摘要"},
+    {name:"08_施工安全管理研究.pdf", bytes:1.5*MB, status:"abstract", reason:"仅获取摘要"},
+    {name:"09_数字化转型研究.pdf", bytes:2.2*MB, status:"abstract", reason:"仅获取摘要"},
+    {name:"10_既有建筑改造.pdf", bytes:3.2*MB, status:"failed", reason:"扫描件/图片型 PDF，未检测到可读文本"},
+    {name:"11_加密的项目报告.pdf", bytes:1.1*MB, status:"failed", reason:"文件无法打开，可能已加密"},
+    {name:"12_英文文献.pdf", bytes:1.4*MB, status:"failed", reason:"未检测到中文正文，首版仅支持中文文本型 PDF"}
+  ];
+
+  const ALL_FAIL_FILES = [
+    {name:"10_扫描版项目报告.pdf", bytes:4.2*MB, status:"failed", reason:"扫描件/图片型 PDF，未检测到可读文本"},
+    {name:"11_加密项目资料.pdf", bytes:1.1*MB, status:"failed", reason:"文件无法打开，可能已加密"},
+    {name:"12_英文文献.pdf", bytes:1.4*MB, status:"failed", reason:"未检测到中文正文，首版仅支持中文文本型 PDF"}
+  ];
+
+  const NORMAL_GAPS = [
+    {
+      id:"G-01", type:"A", confidence:"高", strength:"全文",
+      title:"中小施工企业 BIM 协同的长期跟踪不足",
+      description:"既有 BIM 协同研究多聚焦大型公共项目，缺少对中小型施工企业项目层的长期跟踪，难以解释协同投入在中长期是否持续产生绩效。",
+      reasoning:"两篇文献分别指出样本以大型项目/高资质企业为主，且缺少 longitudinal evidence；合并后形成“对象 + 时间”双重空白。",
+      evidence:[
+        {doc:"01_BIM协同管理在大型公共项目中的应用.pdf", loc:"第 8 页", quote:"现有研究多以大型公共项目为样本，缺少对中小型施工企业项目层的长期跟踪。"},
+        {doc:"03_装配式建筑成本管理研究.pdf", loc:"第 6 页", quote:"样本企业规模以特级、一级资质为主，中小施工企业占比不足。"}
+      ]
+    },
+    {
+      id:"G-02", type:"B", confidence:"高", strength:"全文",
+      title:"BIM 投入与成本绩效的结论不一致",
+      description:"不同研究对 BIM 投入与项目成本绩效的关系给出相反结论：大型项目样本支持正相关，中小项目样本未发现显著关系。",
+      reasoning:"两篇文献使用不同样本与项目类型，结论方向相反；需要把项目规模/组织条件作为调节变量重新检验。",
+      evidence:[
+        {side:"文献 A 的结论", doc:"01_BIM协同管理在大型公共项目中的应用.pdf", loc:"第 6 页", quote:"BIM 投入与项目成本绩效呈显著正相关。"},
+        {side:"文献 B 的结论", doc:"04_工程项目风险预警研究.pdf", loc:"第 11 页", quote:"在中小项目样本中，BIM 投入与成本绩效未发现显著正相关。"}
+      ]
+    },
+    {
+      id:"G-03", type:"C", confidence:"中", strength:"全文",
+      title:"绿色施工评价多依赖横截面问卷",
+      description:"现有绿色施工评价研究以横截面问卷为主，缺少对施工阶段绿色投入长期效应的跟踪，方法上的共性局限可能影响结论稳健性。",
+      reasoning:"证据文献明确写出横截面设计的限制；与 G-01 的“长期跟踪不足”相互印证，但本条聚焦方法/数据局限。",
+      evidence:[
+        {doc:"05_绿色施工评价体系研究.pdf", loc:"第 4 页", quote:"本文采用横截面问卷，难以识别施工阶段绿色投入的长期效应。"}
+      ]
+    },
+    {
+      id:"G-04", type:"E", confidence:"中", strength:"仅摘要",
+      title:"智能建造政策在中小企业研究中的缺位",
+      description:"智能建造与建筑机器人政策已进入大型企业实践，但既有项目管理研究较少讨论中小施工企业的组织条件与政策响应。",
+      reasoning:"摘要明确研究聚焦大型企业；新技术/新政策在中小企业情境中的缺位，属于 E 类。该条仅有摘要，置信度最高为中。",
+      evidence:[
+        {doc:"02_智能建造技术采纳研究.pdf", loc:"摘要", quote:"本文聚焦大型企业智能建造技术采纳，未讨论中小企业的组织条件。"}
+      ]
+    }
+  ];
+
+  const FEW_GAPS = NORMAL_GAPS.slice(0, 2);
+
+  const F_CLUES = [
+    {id:"F-01", description:"智能建造与中小施工企业组织能力之间的关系可能值得研究；该条由模型推断，无直接文献片段。"},
+    {id:"F-02", description:"建筑碳排放测算与项目成本管理的交叉研究可能不足；该条由模型推断，无直接文献片段。"}
+  ];
+
+  const TOPIC_TEMPLATES = {
+    "G-01": {
+      name:"中小施工企业 BIM 协同的纵向案例研究",
+      question:"在中小施工企业项目层，BIM 协同如何影响成本与进度绩效，并能否在中长期持续？",
+      innovation:"把研究对象从大型公共项目转向中小施工企业，并用纵向案例补充长期跟踪证据。",
+      method:"多案例研究：2–3 家中小施工企业、6–8 位项目经理半结构访谈 + 项目文档与成本记录。",
+      contribution:"补充中小施工企业 BIM 协同的长期证据，解释现有研究结论不一致的情境条件。",
+      risks:"企业样本获取困难；可用一家企业多项目替代，或缩小到单一项目类型。",
+      verify:"补充检索“SME construction BIM adoption longitudinal”；与导师确认案例企业可得性。",
+      refs:"模拟参考文献：01、03（见缺口 G-01 证据）。"
+    },
+    "G-02": {
+      name:"BIM 投入与成本绩效矛盾的调节因素研究",
+      question:"项目规模、组织条件与协同深度如何调节 BIM 投入与成本绩效之间的关系？",
+      innovation:"不重复“BIM 是否有用”的争论，转而解释相反结论在什么条件下出现。",
+      method:"问卷 + 补充访谈：以项目规模、企业资质、协同深度为调节变量，比较大型与中小项目样本。",
+      contribution:"为相互矛盾的文献结论提供情境化解释，帮助企业在不同项目类型下判断 BIM 投入边界。",
+      risks:"问卷样本偏差；可先用 2–3 个案例做探索性访谈，再决定是否扩大问卷。",
+      verify:"补充检索“BIM cost performance moderating project size”；与导师确认问卷发放渠道。",
+      refs:"模拟参考文献：01、04（见缺口 G-02 证据）。"
+    },
+    "G-03": {
+      name:"施工阶段绿色投入的纵向混合方法研究",
+      question:"施工阶段绿色投入在项目全周期内如何影响成本、进度与环境绩效？",
+      innovation:"用纵向数据补足横截面问卷的方法局限，把“绿色投入—绩效”放到项目阶段中观察。",
+      method:"纵向案例 + 访谈：选择 1–2 个项目，按阶段收集绿色投入与绩效记录，辅以关键人员访谈。",
+      contribution:"回应方法局限，提供可复用的纵向数据收集框架。",
+      risks:"项目周期长、数据缺失；可先做回顾性文档分析，或选择已完工项目做回溯。",
+      verify:"补充检索“longitudinal green construction performance”；与导师确认项目资料获取。",
+      refs:"模拟参考文献：05（见缺口 G-03 证据）。"
+    },
+    "G-04": {
+      name:"智能建造政策与中小企业组织能力的多案例研究",
+      question:"智能建造政策在中小施工企业中遇到哪些组织能力障碍，企业如何响应？",
+      innovation:"把智能建造研究从大型企业扩展到中小企业，并引入政策响应与组织能力视角。",
+      method:"多案例研究：3 家中小施工企业，访谈企业负责人/项目经理，结合政策文件与项目资料。",
+      contribution:"补充新技术/新政策在中小企业情境中的缺位，为政策落地提供组织层面的解释。",
+      risks:"政策影响可能尚未显现；可通过“政策认知—准备度—实际行动”分层访谈。",
+      verify:"补充检索“smart construction SME policy implementation”；与导师确认政策文件范围。",
+      refs:"模拟参考文献：02（见缺口 G-04 证据）。"
+    }
+  };
+
+  const STEP_ORDER = ["upload","parse","gap","select","topic","export"];
+
+  function initialState(){
+    return {
+      noticeAccepted:false,
+      files:[],
+      constraints:{interest:"",dataCase:"",time:"",mentor:"",method:""},
+      analysisDone:false,
+      analysisDisclosure:"",
+      analysisCorpusDocumentCount:0,
+      analysisMode:"",
+      analysisUsage:null,
+      analysisFailures:[],
+      llmMode:"mock",
+      realAnalysisEnabled:false,
+      gapMode:"normal",
+      gaps:[],
+      fClues:[],
+      selected:new Set(),
+      gapFilter:"all",
+      topics:[],
+      topicUsage:null,
+      topicFailure:null,
+      topicsGenerated:false,
+      topicsStale:false,
+      topicsSelectionSnapshot:"",
+      topicError:false,
+      topicFailOnce:false,
+      topicAttempt:0,
+      exportError:false,
+      exportFailOnce:false,
+      exportAttempt:0
+    };
+  }
+
+  let state = initialState();
+  // 仅保存在当前页面内存中；不写 localStorage/sessionStorage。
+  let currentTaskId = null;
+
+  function resetStatePreservingRuntime(){
+    const llmMode = state.llmMode;
+    const realAnalysisEnabled = state.realAnalysisEnabled;
+    state = initialState();
+    state.llmMode = llmMode;
+    state.realAnalysisEnabled = realAnalysisEnabled;
+  }
+
+  function updateRuntimeCopy(){
+    const real = state.realAnalysisEnabled;
+    const ribbon = $("#runtimeRibbon");
+    if(ribbon){
+      ribbon.textContent = real
+        ? "真实模式已启用：真实文献分析和选题必须先在页面逐次确认本次外部发送，确认后才调用 DeepSeek；原型演示按钮仍为固定模拟。"
+        : "当前为固定模拟演示：不分析你上传的论文，也不调用模型。真实模式需以 LLM_MODE=real 启动，并在页面逐次确认外部发送。";
+    }
+    const footer = $("#runtimeFooterNote");
+    if(footer){
+      footer.textContent = real
+        ? "PDF 与提取文本只保存在本机数据目录。真实模式仅在本次外发确认后发送文献；DeepSeek 可能训练/留存，结果需人工核对。"
+        : "PDF 与提取文本只保存在本机数据目录。当前为固定模拟演示，不代表当前上传文献的分析结果；不会发送论文内容或调用模型 API。";
+    }
+    const inputNote = $("#inputModeNote");
+    if(inputNote){
+      inputNote.textContent = real
+        ? "PDF 接收、文本提取与 DOI 全文手动获取已实现。真实分析和选题需在本页勾选本次外部发送确认后才调用 DeepSeek；不会自动发送。"
+        : "PDF 接收、文本提取与 DOI 全文手动获取已实现。当前为固定模拟流程；不会分析当前真实文献。";
+    }
+    const filesNote = $("#inputFilesNote");
+    if(filesNote){
+      filesNote.textContent = real
+        ? "真实模式不会自动分析或发送文献；请在本页完成提取后，勾选本次外部发送确认，再点击开始分析。"
+        : "真实选择文件会上传到本机数据目录；PDF 本机文本提取与 success/failed 判定已实现；缺口和选题当前仅使用固定模拟语料演示，不分析你上传的论文。";
+    }
+  }
+
+  async function loadRuntimeConfig(){
+    try{
+      const response = await fetch("/api/config");
+      if(!response.ok) return;
+      const data = await response.json();
+      state.llmMode = data.llmMode === "real" ? "real" : "mock";
+      state.realAnalysisEnabled = data.realAnalysisEnabled === true;
+      updateRuntimeCopy();
+      renderExternalSendPanel();
+    }catch{
+      // 保持默认 mock；不因配置读取失败启用真实分析。
+    }
+  }
+
+  function formatSize(bytes){
+    if(bytes == null) return "题录";
+    if(bytes >= MB) return (bytes/MB).toFixed(1) + " MB";
+    return Math.max(1, Math.round(bytes/1024)) + " KB";
+  }
+
+  function statusText(status){
+    if(status === "pending") return "待解析";
+    if(status === "extracted") return "文本已提取，等待解析状态判定";
+    if(status === "extract_failed") return "提取失败";
+    return status === "success" ? "成功" : status === "abstract" ? "仅摘要" : "失败";
+  }
+
+  function statusClass(status){
+    if(status === "pending") return "pending";
+    if(status === "extracted") return "extracted";
+    if(status === "extract_failed") return "failed";
+    return status === "success" ? "success" : status === "abstract" ? "abstract" : "failed";
+  }
+
+  function countFiles(){
+    const c = {pending:0, extracted:0, extract_failed:0, success:0, abstract:0, failed:0};
+    state.files.forEach(f => { if(c[f.status] !== undefined) c[f.status]++; });
+    return c;
+  }
+
+  function getConstraints(){
+    return {
+      interest: $("#interest").value.trim(),
+      dataCase: $("#dataCase").value.trim(),
+      time: $("#time").value,
+      mentor: $("#mentor").value.trim(),
+      method: $("#method").value.trim()
+    };
+  }
+
+  function setConstraints(c){
+    $("#interest").value = c.interest || "";
+    $("#dataCase").value = c.dataCase || "";
+    $("#time").value = c.time || "";
+    $("#mentor").value = c.mentor || "";
+    $("#method").value = c.method || "";
+    clearFieldErrors();
+  }
+
+  function selectionKey(){
+    return Array.from(state.selected).sort().join(",");
+  }
+
+  function clearFieldErrors(){
+    ["err-interest","err-dataCase","err-time"].forEach(id => { const el = $("#"+id); if(el) el.textContent = ""; });
+    const box = $("#inputError");
+    if(box){ box.classList.add("hidden"); box.textContent = ""; }
+  }
+
+  function showInputError(msg){
+    const box = $("#inputError");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+
+  function toast(msg, type){
+    const box = document.createElement("div");
+    box.textContent = msg;
+    if(type === "error") box.className = "error";
+    $("#toast").appendChild(box);
+    setTimeout(() => box.remove(), 3600);
+  }
+
+  function nav(page){
+    $$(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + page));
+    renderStepper(page);
+    if(page === "input") renderFiles();
+    if(page === "gaps") renderGaps();
+    if(page === "topics") renderTopics();
+    if(page === "export") renderExport();
+    if(page === "start") renderStartState();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function renderStepper(page){
+    const map = {
+      start: {active:["upload"], done:[]},
+      input: {active:["upload","parse"], done:[]},
+      gaps: {active:["gap","select"], done:["upload","parse"]},
+      topics: {active:["topic"], done:["upload","parse","gap","select"]},
+      export: {active:["export"], done:["upload","parse","gap","select","topic"]}
+    };
+    const conf = map[page] || map.start;
+    $$("#stepper .step").forEach(el => {
+      const key = el.dataset.step;
+      el.classList.toggle("active", conf.active.includes(key));
+      el.classList.toggle("done", conf.done.includes(key));
+    });
+  }
+
+  function renderStartState(){
+    const checked = $("#noticeCheck").checked;
+    state.noticeAccepted = checked;
+    $("#startNewBtn").disabled = !checked;
+    $("#noticeHint").textContent = checked ? "已确认，可以新建任务。" : "请先勾选左侧确认项。";
+    const taskError = $("#taskError");
+    if(taskError) taskError.classList.add("hidden");
+  }
+
+  function bibliographicSummary(f){
+    const parts = [];
+    if(f.doi) parts.push(`DOI：${esc(f.doi)}`);
+    if(f.title) parts.push(`${esc(f.title)}${f.year ? `（${esc(f.year)}）` : ""}`);
+    else if(f.year) parts.push(`年份：${esc(f.year)}`);
+    return parts.length ? `<div class="small">书目：${parts.join(" · ")}</div>` : "";
+  }
+
+  function bibliographicEditor(f, index){
+    if(f.sourceType !== "pdf" || !f.documentId) return "";
+    const hasMetadata = Boolean(f.doi || f.title || f.year);
+    return `<details class="biblio-editor">
+      <summary>${hasMetadata ? "修改书目信息" : "补充书目信息"}</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px;margin:8px 0">
+        <label class="small">DOI<input data-biblio-doi maxlength="300" value="${esc(f.doi || "")}" placeholder="10.xxxx/xxxxx"></label>
+        <label class="small">标题<input data-biblio-title maxlength="300" value="${esc(f.title || "")}" placeholder="论文标题"></label>
+        <label class="small">年份<input data-biblio-year type="number" min="1000" max="${new Date().getFullYear() + 1}" value="${Number.isInteger(f.year) ? f.year : ""}"></label>
+      </div>
+      <p class="small">有 DOI 时可只填 DOI；没有 DOI 时标题和年份必须同时填写。保存只更新本记录的书目字段。</p>
+      <button type="button" class="btn ghost small" data-save-biblio="${index}">保存书目信息</button>
+      <div class="small" data-biblio-message></div>
+    </details>`;
+  }
+
+  function renderExternalSendPanel(){
+    const panel = $("#externalSendPanel");
+    if(!panel) return;
+    const show = Boolean(state.realAnalysisEnabled && currentTaskId);
+    panel.classList.toggle("hidden", !show);
+    const demoBtn = $("#demoFilesBtn");
+    if(demoBtn){
+      demoBtn.disabled = state.realAnalysisEnabled;
+      demoBtn.classList.toggle("hidden", state.realAnalysisEnabled);
+    }
+
+    const costHint = $("#analysisCostHint");
+    const costNote = $("#analysisCostNote");
+    if(show){
+      const fullTextCount = state.files.filter(f => f.status === "success").length;
+      const abstractCount = state.files.filter(f => f.status === "abstract").length;
+      $("#externalSendSummary").textContent =
+        `本次拟发送文献 ${fullTextCount + abstractCount} 篇：全文 ${fullTextCount} 篇，仅摘要 ${abstractCount} 篇。`;
+      if(costHint) costHint.textContent = "费用：按 token 用量计，实际以 DeepSeek 账单为准";
+      if(costNote) costNote.textContent = "不显示未核实的金额估算；每次点击分析前都需要独立确认。";
+    }else{
+      const consent = $("#externalSendConsent");
+      if(consent) consent.checked = false;
+      if(costHint) costHint.textContent = "预估费用：¥0.00（模拟）";
+      if(costNote) costNote.textContent = "实际费用以服务商账单为准；原型不会调用 API。";
+    }
+  }
+
+  function renderFiles(){
+    renderExternalSendPanel();
+    const c = countFiles();
+    const total = state.files.length;
+    const summary = $("#fileSummary");
+    summary.innerHTML = [
+      `<span class="chip pending">待解析 ${c.pending}</span>`,
+      `<span class="chip success">成功 ${c.success}</span>`,
+      `<span class="chip abstract">仅摘要 ${c.abstract}</span>`,
+      `<span class="chip failed">失败 ${c.failed}</span>`,
+      `<span class="chip">共 ${total} 篇</span>`,
+      total < 10 ? `<span class="chip abstract">少于 10 篇：缺口判断可能不可靠</span>` : "",
+      total > 30 ? `<span class="chip abstract">超过 30 篇：建议分批</span>` : ""
+    ].filter(Boolean).join("");
+
+    const extractBtn = $("#extractTextBtn");
+    if(extractBtn){
+      const canExtract = Boolean(currentTaskId) && state.files.some(f => {
+        const isUploadedPdf = f.sourceType === "pdf" || !f.sourceType;
+        const isDownloadedDoi = f.sourceType === "doi" && f.fullTextStatus === "downloaded";
+        return f.documentId
+          && (isUploadedPdf || isDownloadedDoi)
+          && (f.status === "pending" || f.status === "extract_failed" || f.status === "failed");
+      });
+      extractBtn.disabled = !canExtract;
+    }
+
+    const list = $("#fileList");
+    if(!state.files.length){
+      list.innerHTML = `<div class="empty">还没有选择文献。<br>可上传本地中文 PDF，或在下方粘贴 DOI；也可载入示例文献（仅演示）。</div>`;
+      return;
+    }
+    const rows = state.files.map((f, i) => {
+      let action;
+      if (!f.documentId) {
+        action = `<button type="button" class="btn ghost small" data-remove="${i}">移除</button>`;
+      } else if (f.sourceType === "doi") {
+        if (f.fullTextStatus === "downloaded") {
+          action = `<span class="small">全文已下载，等待解析</span>`;
+        } else if (f.candidatesExhausted) {
+          action = `<span class="small">候选已全部尝试失败</span>`;
+        } else if (Number(f.pdfCandidateCount) > 0) {
+          const nextIndex = Number.isInteger(f.nextCandidateIndex) ? f.nextCandidateIndex : 0;
+          const label = f.downloading
+            ? "获取中…"
+            : nextIndex > 0
+              ? `尝试下一个候选（${nextIndex + 1}/${f.pdfCandidateCount}）`
+              : "获取全文";
+          action = `<button type="button" class="btn ghost small" data-doi-download="${i}" ${f.downloading ? "disabled" : ""}>${label}</button>`;
+        } else {
+          action = `<span class="small">无全文候选</span>`;
+        }
+      } else {
+        action = `<span class="small">已接收</span>`;
+      }
+
+      return `
+      <tr>
+        <td class="file-name">${esc(f.name)}${f.reason ? `<div class="small">${esc(f.reason)}</div>` : ""}${f.fullTextMessage ? `<div class="small">${esc(f.fullTextMessage)}</div>` : ""}${bibliographicSummary(f)}${bibliographicEditor(f, i)}${f.abstractText ? `<details class="evidence"><summary>查看摘要</summary><div class="quote">${esc(f.abstractText)}</div></details>` : ""}</td>
+        <td>${formatSize(f.bytes)}</td>
+        <td><span class="badge ${statusClass(f.status)}">${statusText(f.status)}</span></td>
+        <td>${action}</td>
+      </tr>`;
+    }).join("");
+    list.innerHTML = `<table class="file-table"><thead><tr><th>文件 / 原因</th><th>大小</th><th>状态</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  async function uploadSelectedFiles(fileList){
+    const files = Array.from(fileList);
+    if(!files.length) return;
+    if(!currentTaskId){
+      showInputError("还没有创建任务。请先回到开始页勾选确认并创建任务。");
+      return;
+    }
+    if(files.length > 30){
+      showInputError("每次最多上传 30 个 PDF，请分批上传。");
+      return;
+    }
+
+    const realPendingCount = state.files.filter(f => f.status === "pending").length;
+    const form = new FormData();
+    if(realPendingCount + files.length > 30){
+      const ok = confirm(`当前已上传 ${realPendingCount} 篇，本批 ${files.length} 篇，累计将超过 30 篇。是否确认分批继续？`);
+      if(!ok) return;
+      form.append("confirmOver30", "true");
+    }
+    files.forEach(file => form.append("files", file));
+
+    clearFieldErrors();
+    try{
+      const response = await fetch(`/api/tasks/${encodeURIComponent(currentTaskId)}/documents`, {
+        method: "POST",
+        body: form
+      });
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok){
+        throw new Error((data && data.message) || `上传失败（${response.status}）`);
+      }
+      const docs = Array.isArray(data && data.documents) ? data.documents : [];
+      docs.forEach(doc => {
+        state.files.push({
+          documentId: doc.documentId,
+          sourceType: "pdf",
+          name: doc.displayName,
+          bytes: doc.sizeBytes,
+          status: "pending",
+          reason: "待解析（已上传到本机数据目录）"
+        });
+      });
+      renderFiles();
+      toast(`已接收 ${docs.length} 个 PDF，状态为“待解析”`);
+      if(Array.isArray(data && data.warnings)){
+        data.warnings.forEach(w => toast(w));
+      }
+    }catch(error){
+      showInputError(error.message || "上传失败，请稍后重试。");
+    }
+  }
+
+  async function extractText(){
+    if(!currentTaskId){
+      showInputError("还没有创建任务。请先回到开始页勾选确认并创建任务。");
+      return;
+    }
+    const btn = $("#extractTextBtn");
+    if(!btn) return;
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "提取中…";
+    clearFieldErrors();
+    try{
+      const response = await fetch(`/api/tasks/${encodeURIComponent(currentTaskId)}/extract`, {
+        method: "POST"
+      });
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok){
+        throw new Error((data && data.message) || `文本提取失败（${response.status}）`);
+      }
+      const results = Array.isArray(data && data.results) ? data.results : [];
+      results.forEach(result => {
+        const file = state.files.find(f => f.documentId === result.documentId);
+        if(!file) return;
+        if(result.status === "success"){
+          file.status = "success";
+          file.reason = `解析成功（全文；${result.pageCount} 页 / ${result.nonEmptyChars} 非空字符 / ${result.hanChars} 汉字）`;
+        } else {
+          file.status = "failed";
+          file.reason = `解析失败：${result.reason || "未知原因"}`;
+        }
+      });
+      renderFiles();
+      const summary = data && data.summary ? data.summary : {};
+      toast(`文本提取与判定完成：成功 ${summary.success || 0}，失败 ${summary.failed || 0}`);
+    }catch(error){
+      showInputError(error.message || "文本提取失败，请稍后重试。");
+    }finally{
+      btn.textContent = label;
+      renderFiles();
+    }
+  }
+
+  async function addDoiMetadata(){
+    const raw = $("#doiInput").value.trim();
+    if(!raw){
+      showInputError("请先粘贴至少一个 DOI。");
+      return;
+    }
+    if(!currentTaskId){
+      showInputError("还没有创建任务。请先回到开始页勾选确认并创建任务。");
+      return;
+    }
+    const lines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    if(lines.length > 30){
+      showInputError("每次最多提交 30 个 DOI，请分批。");
+      return;
+    }
+    const btn = $("#addDoiBtn");
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "查询中…";
+    clearFieldErrors();
+    try{
+      const response = await fetch(`/api/tasks/${encodeURIComponent(currentTaskId)}/dois`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dois: lines })
+      });
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok){
+        throw new Error((data && data.message) || `DOI 元数据查询失败（${response.status}）`);
+      }
+      const results = Array.isArray(data && data.results) ? data.results : [];
+      results.forEach(result => {
+        const authors = Array.isArray(result.authors) ? result.authors.join("、") : "";
+        const meta = [authors, result.year ? `(${result.year})` : ""].filter(Boolean).join(" ");
+        const abstractText = typeof result.abstractText === "string" ? result.abstractText : "";
+        state.files.push({
+          documentId: result.documentId,
+          sourceType: "doi",
+          name: result.displayName || `DOI: ${result.doi}`,
+          bytes: null,
+          status: result.status,
+          abstractText: abstractText,
+          authorInfo: meta,
+          pdfCandidateCount: Number.isInteger(result.pdfCandidateCount)
+            ? result.pdfCandidateCount
+            : 0,
+          nextCandidateIndex: 0,
+          downloading: false,
+          fullTextStatus: null,
+          candidatesExhausted: false,
+          fullTextMessage: "",
+          reason: result.status === "abstract"
+            ? [meta, "仅摘要（未下载全文）"].filter(Boolean).join(" · ")
+            : `失败：${result.reason || "未获取到可用摘要。"}`
+        });
+      });
+      renderFiles();
+      $("#doiInput").value = "";
+      const summary = data && data.summary ? data.summary : {};
+      toast(`DOI 元数据：仅摘要 ${summary.abstract || 0}，失败 ${summary.failed || 0}`);
+    }catch(error){
+      showInputError(error.message || "DOI 元数据查询失败，请稍后重试。");
+    }finally{
+      btn.textContent = label;
+      btn.disabled = false;
+    }
+  }
+
+  const DOI_CANDIDATE_FAILURE_CODES = new Set([
+    "DOI_PDF_DOWNLOAD_BAD_STATUS",
+    "DOI_PDF_DOWNLOAD_BAD_CONTENT_TYPE",
+    "DOI_PDF_DOWNLOAD_BAD_CONTENT_ENCODING",
+    "DOI_PDF_DOWNLOAD_BAD_CONTENT_LENGTH",
+    "DOI_PDF_DOWNLOAD_FILE_TOO_LARGE",
+    "DOI_PDF_DOWNLOAD_TASK_SIZE_LIMIT",
+    "DOI_PDF_DOWNLOAD_INVALID_PDF",
+    "DOI_PDF_DOWNLOAD_STREAM_FAILED",
+    "DOI_PDF_INVALID_CANDIDATE"
+  ]);
+
+  function isDoiCandidateFailure(errorCode){
+    if(typeof errorCode !== "string") return false;
+    if(errorCode.startsWith("DOI_PDF_URL_")
+      || errorCode.startsWith("DOI_PDF_HOST_")
+      || errorCode.startsWith("DOI_PDF_REQUEST_")
+      || errorCode.startsWith("DOI_PDF_REDIRECT_")){
+      return true;
+    }
+    return DOI_CANDIDATE_FAILURE_CODES.has(errorCode);
+  }
+
+  function markDoiFulltextDownloaded(file, sizeBytes){
+    file.fullTextStatus = "downloaded";
+    file.status = "pending";
+    if(Number.isInteger(sizeBytes) && sizeBytes > 0){
+      file.bytes = sizeBytes;
+    }
+    file.reason = file.authorInfo || "";
+    file.fullTextMessage = "全文已下载，等待解析";
+  }
+
+  async function fetchDoiFulltext(fileIndex){
+    const file = state.files[fileIndex];
+    if(!file || file.sourceType !== "doi" || file.downloading) return;
+    if(!currentTaskId){
+      showInputError("还没有创建任务。请先回到开始页勾选确认并创建任务。");
+      return;
+    }
+    if(file.fullTextStatus === "downloaded" || file.candidatesExhausted) return;
+
+    const count = Number(file.pdfCandidateCount) || 0;
+    const candidateIndex = Number.isInteger(file.nextCandidateIndex)
+      ? file.nextCandidateIndex
+      : 0;
+    if(count <= 0 || candidateIndex < 0 || candidateIndex >= count){
+      file.candidatesExhausted = true;
+      file.fullTextMessage = "没有更多可尝试的全文候选。";
+      renderFiles();
+      return;
+    }
+
+    file.downloading = true;
+    clearFieldErrors();
+    renderFiles();
+
+    try{
+      const response = await fetch(
+        `/api/tasks/${encodeURIComponent(currentTaskId)}/dois/${encodeURIComponent(file.documentId)}/fulltext`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ candidateIndex })
+        }
+      );
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+
+      if(!response.ok){
+        const errorCode = data && typeof data.error === "string" ? data.error : "";
+        const message = data && typeof data.message === "string" && data.message
+          ? data.message
+          : "全文获取失败，请稍后重试。";
+
+        if(errorCode === "DOI_PDF_DOWNLOAD_ALREADY_DOWNLOADED"){
+          markDoiFulltextDownloaded(file);
+          toast("全文已下载，等待解析");
+          return;
+        }
+
+        file.fullTextMessage = message;
+        if(isDoiCandidateFailure(errorCode)){
+          file.nextCandidateIndex = candidateIndex + 1;
+          if(file.nextCandidateIndex >= count){
+            file.candidatesExhausted = true;
+            file.fullTextMessage = `${message} 已没有更多候选。`;
+          }
+        }else{
+          file.fullTextMessage = `${message} 可重试。`;
+        }
+        toast(file.fullTextMessage, "error");
+        return;
+      }
+
+      const sizeBytes = data && Number.isInteger(data.sizeBytes) ? data.sizeBytes : null;
+      markDoiFulltextDownloaded(file, sizeBytes);
+      toast("全文已下载，等待解析");
+    }catch{
+      file.fullTextMessage = "全文请求未完成，请重试。";
+      toast(file.fullTextMessage, "error");
+    }finally{
+      file.downloading = false;
+      renderFiles();
+    }
+  }
+
+  async function saveBibliographicInfo(index, button){
+    const file = state.files[index];
+    if(!file || file.sourceType !== "pdf" || !file.documentId) return;
+    if(!currentTaskId){
+      showInputError("还没有创建任务，无法保存书目信息。");
+      return;
+    }
+    const editor = button.closest(".biblio-editor");
+    if(!editor) return;
+    const doi = editor.querySelector("[data-biblio-doi]").value.trim();
+    const title = editor.querySelector("[data-biblio-title]").value.trim();
+    const yearText = editor.querySelector("[data-biblio-year]").value.trim();
+    const message = editor.querySelector("[data-biblio-message]");
+    if(!doi && (!title || !yearText)){
+      if(message) message.textContent = "没有 DOI 时，标题和年份必须同时填写。";
+      return;
+    }
+    if(yearText){
+      const year = Number(yearText);
+      if(!Number.isInteger(year) || year < 1000 || year > new Date().getFullYear() + 1){
+        if(message) message.textContent = "年份无效。";
+        return;
+      }
+    }
+    if(message) message.textContent = "";
+    button.disabled = true;
+    try{
+      const response = await fetch(
+        `/api/tasks/${encodeURIComponent(currentTaskId)}/documents/${encodeURIComponent(file.documentId)}/bibliographic`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            doi: doi || null,
+            title: title || null,
+            year: yearText ? Number(yearText) : null
+          })
+        }
+      );
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok){
+        throw new Error(data && data.message ? data.message : "书目信息保存失败。");
+      }
+      file.doi = data && data.doi ? data.doi : null;
+      file.title = data && data.title ? data.title : "";
+      file.year = data && Number.isInteger(data.year) ? data.year : null;
+      file.metadataSource = data && data.metadataSource ? data.metadataSource : "manual";
+      renderFiles();
+      toast("书目信息已保存。");
+    }catch(error){
+      if(message) message.textContent = error.message || "书目信息保存失败。";
+      toast(error.message || "书目信息保存失败。", "error");
+      button.disabled = false;
+    }
+  }
+
+  function validateInputs(){
+    clearFieldErrors();
+    const errors = [];
+    if(!state.files.length){
+      errors.push("请先选择至少 1 篇文献（PDF 或 DOI）。");
+    } else if(state.files.every(f => f.status === "failed")){
+      errors.push("全部文献解析失败，不能开始分析。请移除失败项、更换文件或重试。");
+    }
+    const totalBytes = state.files.reduce((sum, f) => sum + (f.bytes || 0), 0);
+    if(totalBytes > 200 * MB){
+      errors.push("文献总量超过 200 MB，请分批处理。");
+    }
+    const c = getConstraints();
+    if(!c.interest){
+      $("#err-interest").textContent = "请填写兴趣方向。";
+      errors.push("请填写兴趣方向。");
+    }
+    if(!c.dataCase){
+      $("#err-dataCase").textContent = "请填写可获取的数据/案例。";
+      errors.push("请填写可获取的数据/案例。");
+    }
+    if(!c.time){
+      $("#err-time").textContent = "请选择可用时间。";
+      errors.push("请选择可用时间。");
+    }
+    if(errors.length){
+      showInputError(errors[0]);
+      return false;
+    }
+    if(state.files.length > 30){
+      toast("当前超过 30 篇：原型允许继续，但真实产品会建议分批。", "error");
+    }
+    return true;
+  }
+
+  async function startAnalysis(){
+    if(!validateInputs()) return;
+
+    const useReal = Boolean(state.realAnalysisEnabled && currentTaskId);
+    const consent = $("#externalSendConsent");
+    if(useReal && (!consent || !consent.checked)){
+      showInputError("请先勾选本次外部发送确认，再开始真实分析。任务创建时的确认不能替代本确认。");
+      return;
+    }
+
+    const overlay = $("#analysisOverlay");
+    overlay.classList.remove("hidden");
+    const button = $("#analyzeBtn");
+    button.disabled = true;
+    try {
+      const endpoint = useReal
+        ? `/api/tasks/${encodeURIComponent(currentTaskId)}/analyze`
+        : "/api/demo/analyze";
+      const body = useReal
+        ? { externalSendConsent: true, acknowledgeTrainingRetention: true }
+        : { scenario: state.gapMode || "normal" };
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok){
+        const error = new Error(data && data.message ? data.message : "分析暂时不可用。");
+        error.usage = data && data.usage ? data.usage : null;
+        error.failures = data && Array.isArray(data.failures) ? data.failures : [];
+        throw error;
+      }
+      if(!data || !Array.isArray(data.gaps) || !Array.isArray(data.clues)){
+        throw new Error("分析结果格式无效，请稍后重试。");
+      }
+
+      state.analysisDone = true;
+      state.analysisDisclosure = data.disclaimer || "";
+      state.analysisMode = data.mode === "real" ? "real" : "mock";
+      state.analysisCorpusDocumentCount = Number.isInteger(data.corpusDocumentCount)
+        ? data.corpusDocumentCount
+        : 0;
+      state.analysisUsage = data.usage || null;
+      state.analysisFailures = Array.isArray(data.failures) ? data.failures : [];
+      state.gaps = data.gaps;
+      state.fClues = data.clues;
+      state.selected.clear();
+      state.gapFilter = "all";
+      state.topics = [];
+      state.topicUsage = null;
+      state.topicFailure = null;
+      state.topicsGenerated = false;
+      state.topicsStale = false;
+      state.topicError = false;
+      state.topicFailOnce = false;
+      state.topicAttempt = 0;
+      state.exportError = false;
+      state.exportFailOnce = false;
+      state.exportAttempt = 0;
+      toast(useReal ? "真实分析完成；请核对证据并确认材料发送范围。" : "固定模拟分析完成；结果不基于当前真实文献。");
+      nav("gaps");
+    } catch (error) {
+      let message = error.message || "分析暂时不可用。";
+      const usage = error.usage;
+      if(usage && (Number.isFinite(usage.prompt_tokens)
+        || Number.isFinite(usage.completion_tokens)
+        || Number.isFinite(usage.total_tokens))){
+        message += ` Token 用量：prompt ${usage.prompt_tokens ?? "未知"} / completion ${usage.completion_tokens ?? "未知"} / total ${usage.total_tokens ?? "未知"}。`;
+      }
+      showInputError(message);
+      toast(message, "error");
+    } finally {
+      overlay.classList.add("hidden");
+      button.disabled = false;
+      if(useReal && consent){
+        consent.checked = false;
+        renderExternalSendPanel();
+      }
+    }
+  }
+
+  function renderGaps(){
+    const c = countFiles();
+    const selected = state.selected.size;
+    const sourceLabel = state.analysisMode === "real"
+      ? `真实分析 ${state.analysisCorpusDocumentCount} 篇`
+      : state.analysisDisclosure
+        ? `固定模拟语料 ${state.analysisCorpusDocumentCount} 篇`
+        : `分析文献 ${state.files.length} 篇`;
+    const usage = state.analysisUsage;
+    const usageLabel = usage && Number.isFinite(usage.total_tokens)
+      ? `Token ${usage.prompt_tokens ?? "?"}/${usage.completion_tokens ?? "?"}/${usage.total_tokens}`
+      : "";
+    $("#gapSummary").innerHTML = [
+      `<span class="chip">${sourceLabel}</span>`,
+      `<span class="chip pending">待解析 ${c.pending}</span>`,
+      `<span class="chip success">成功 ${c.success}</span>`,
+      `<span class="chip abstract">仅摘要 ${c.abstract}</span>`,
+      `<span class="chip failed">失败 ${c.failed}</span>`,
+      `<span class="chip">正式缺口 ${state.gaps.length} / 目标 3–5</span>`,
+      `<span class="chip">已选 ${selected} 条（最多 3）</span>`,
+      usageLabel ? `<span class="chip">${usageLabel}</span>` : ""
+    ].filter(Boolean).join("");
+
+    const notice = $("#gapNotice");
+    const notices = [];
+    if(state.analysisDisclosure){
+      notices.push(`<div class="alert info">${esc(state.analysisDisclosure)}</div>`);
+    }
+    if(!state.gaps.length){
+      const emptyLabel = state.analysisMode === "real"
+        ? "本次真实分析未生成通过校验的正式缺口。"
+        : state.analysisDisclosure
+          ? "固定模拟场景未生成正式缺口。"
+          : "本次文献集中未找到满足证据要求的正式缺口。";
+      notices.push(`<div class="alert warn"><b>${emptyLabel}</b> 未生成选题卡；F 类线索仅供继续检索参考。</div>`);
+    } else if(state.gaps.length < 3){
+      notices.push(`<div class="alert warn"><b>当前有 ${state.gaps.length} 条正式缺口（目标 3–5 条）。</b> 未凑数；你可以继续选择已有条目。</div>`);
+    }
+    if(state.analysisFailures.length){
+      const failureItems = state.analysisFailures.slice(0, 30).map(item => {
+        const stage = typeof item.stage === "string" ? item.stage : "analysis";
+        const code = typeof item.error === "string" ? item.error : "UNKNOWN_ERROR";
+        const cause = typeof item.cause === "string" && item.cause && item.cause !== code
+          ? ` · 原因 <code>${esc(item.cause)}</code>`
+          : "";
+        const status = Number.isInteger(item.status) ? ` · HTTP ${item.status}` : "";
+        const issues = Array.isArray(item.issues) && item.issues.length
+          ? ` · ${item.issues.slice(0, 5).map(issue => {
+              const path = typeof issue.path === "string" && issue.path ? issue.path : "(root)";
+              const issueCode = typeof issue.code === "string" ? issue.code : "unknown";
+              return `${esc(path)} / ${esc(issueCode)}`;
+            }).join("; ")}`
+          : "";
+        return `<li><code>${esc(stage)}</code> · <code>${esc(code)}</code>${cause}${status}${issues}</li>`;
+      }).join("");
+      const more = state.analysisFailures.length > 30
+        ? `<p class="small">仅显示前 30 个失败步骤。</p>`
+        : "";
+      notices.push(`<div class="alert warn"><b>本次有 ${state.analysisFailures.length} 个分析步骤失败。</b> 结果只基于通过校验的材料，未使用失败步骤的内容。<details open><summary>查看每个失败步骤</summary><ul>${failureItems}</ul>${more}</details></div>`);
+    }
+    notice.innerHTML = notices.join("");
+
+    $$("#gapFilters .filter").forEach(btn => btn.classList.toggle("active", btn.dataset.filter === state.gapFilter));
+    const filter = state.gapFilter;
+    const filtered = filter === "all" ? state.gaps : state.gaps.filter(g => g.type === filter);
+    const list = $("#gapList");
+
+    if(filter === "F"){
+      list.innerHTML = `<div class="empty">已切换到“待验证线索”。正式缺口暂时隐藏；F 类不能选入选题。</div>`;
+    } else if(!filtered.length){
+      list.innerHTML = `<div class="empty">${state.gaps.length ? "当前类型下没有缺口。" : "没有正式缺口。请返回补充文献或查看 F 类线索。"}</div>`;
+    } else {
+      list.innerHTML = filtered.map((g, i) => gapCardHtml(g, i === 0)).join("");
+    }
+
+    const fSection = $("#fClueSection");
+    const showF = filter === "all" || filter === "F";
+    if(showF && state.fClues.length){
+      fSection.innerHTML = `<h3>待验证线索（F） · 无文献依据，不可用于选题</h3>` +
+        state.fClues.map(f => `
+          <article class="gap-card f-card">
+            <div class="gap-top"><span class="badge f">F 类线索</span><span class="badge low">低置信度</span><span class="badge low">无文献依据</span></div>
+            <h3>${esc(f.id)} · 由模型推断的线索</h3>
+            <p class="muted">${esc(f.description)}</p>
+            <p class="small">此条没有可定位原文片段，只能作为后续检索方向，不能勾选、不能进入选题卡。</p>
+            ${f.verificationSuggestion ? `<p class="small"><b>建议核实：</b>${esc(f.verificationSuggestion)}</p>` : ""}
+          </article>`).join("");
+    } else {
+      fSection.innerHTML = "";
+    }
+
+    $("#selectionInfo").textContent = `已选 ${selected} 条正式缺口`;
+    $("#generateBtn").disabled = selected === 0;
+    const exportGapsBtn = $("#exportGapsBtn");
+    if(exportGapsBtn) exportGapsBtn.disabled = !state.analysisDone;
+
+    const topicPanel = $("#topicSendPanel");
+    if(topicPanel){
+      const showTopicConsent = state.analysisMode === "real" && selected > 0;
+      topicPanel.classList.toggle("hidden", !showTopicConsent);
+      if(showTopicConsent){
+        $("#topicSendSummary").textContent =
+          `本次拟发送 ${selected} 条已勾选正式缺口及其必要证据信息，以及你的三项研究约束。F 类线索不会发送。`;
+      }else{
+        const topicConsent = $("#topicSendConsent");
+        if(topicConsent) topicConsent.checked = false;
+      }
+    }
+  }
+
+  function gapCardHtml(g, open){
+    const confClass = g.confidence === "高" ? "high" : g.confidence === "中" ? "mid" : "low";
+    const strengthClass = g.strength === "全文" ? "full" : "abstract";
+    let evidenceHtml = "";
+    if(g.type === "B" && g.evidence.every(e => e.side)){
+      const left = g.evidence.filter(e => e.side.includes("A"));
+      const right = g.evidence.filter(e => e.side.includes("B"));
+      evidenceHtml = `<div class="evidence-grid">
+        <div class="evidence-side"><h4>${esc(left[0]?.side || "文献 A 的结论")}</h4>${left.map(e => quoteHtml(e)).join("")}</div>
+        <div class="evidence-side"><h4>${esc(right[0]?.side || "文献 B 的结论")}</h4>${right.map(e => quoteHtml(e)).join("")}</div>
+      </div>`;
+    } else {
+      evidenceHtml = g.evidence.map(e => quoteHtml(e)).join("");
+    }
+    return `
+      <article class="gap-card" id="gap-${esc(g.id)}">
+        <div class="gap-top">
+          <span class="badge type">${esc(g.type)} 类</span>
+          <span class="badge ${confClass}">置信度 ${esc(g.confidence)}</span>
+          <span class="badge ${strengthClass}">${esc(g.strength)}</span>
+          <label class="check"><input type="checkbox" data-gap-select="${esc(g.id)}" ${state.selected.has(g.id) ? "checked" : ""}> 选入选题</label>
+        </div>
+        <h3>${esc(g.id)} · ${esc(g.title)}</h3>
+        <p>${esc(g.description)}</p>
+        <div class="reason"><b>为什么是缺口：</b>${esc(g.reasoning)}</div>
+        <details class="evidence" ${open ? "open" : ""}>
+          <summary>查看证据（${g.evidence.length} 条）</summary>
+          ${evidenceHtml}
+        </details>
+      </article>`;
+  }
+
+  function quoteHtml(e){
+    return `<div class="quote">“${esc(e.quote)}”<span class="meta">${esc(e.doc)} · ${esc(e.loc)}${e.side ? " · " + esc(e.side) : ""}</span></div>`;
+  }
+
+  function renderTopics(){
+    const real = state.analysisMode === "real";
+    const notice = $("#topicNotice");
+    const list = $("#topicList");
+    const exportBtn = $("#exportBtn");
+    const costHint = $("#topicCostHint");
+    const costNote = $("#topicCostNote");
+    if(costHint) costHint.textContent = real
+      ? "本次生成：按 token 用量计"
+      : "本次生成：¥0.00（模拟）";
+    if(costNote){
+      const usage = state.topicUsage;
+      costNote.textContent = real
+        ? (usage && Number.isFinite(usage.total_tokens)
+            ? `Token prompt ${usage.prompt_tokens ?? "?"} / completion ${usage.completion_tokens ?? "?"} / total ${usage.total_tokens}；实际以 DeepSeek 账单为准。`
+            : "实际费用以 DeepSeek 账单为准；不显示未核实金额。")
+        : "重新生成前会再次显示预估费用；实际以服务商账单为准。";
+    }
+
+    if(state.topicError){
+      const failure = state.topicFailure;
+      const failureDetails = failure
+        ? (() => {
+            const rows = [];
+            rows.push(`错误码：<code>${esc(failure.error || "UNKNOWN_ERROR")}</code>`);
+            if(Number.isInteger(failure.httpStatus)) rows.push(`HTTP 状态：${failure.httpStatus}`);
+            if(failure.stage) rows.push(`阶段：<code>${esc(failure.stage)}</code>`);
+            if(failure.cause) rows.push(`底层原因：<code>${esc(failure.cause)}</code>`);
+            if(failure.usage && Number.isFinite(failure.usage.total_tokens)){
+              rows.push(`Token：prompt ${failure.usage.prompt_tokens ?? "?"} / completion ${failure.usage.completion_tokens ?? "?"} / total ${failure.usage.total_tokens}`);
+            }
+            if(Array.isArray(failure.issues) && failure.issues.length){
+              rows.push(`结构字段：${failure.issues.slice(0, 5).map(issue => {
+                const path = typeof issue.path === "string" && issue.path ? issue.path : "(root)";
+                const code = typeof issue.code === "string" ? issue.code : "unknown";
+                return `${esc(path)} / ${esc(code)}`;
+              }).join("；")}`);
+            }
+            return `<details open><summary>查看失败诊断</summary><ul>${rows.map(row => `<li>${row}</li>`).join("")}</ul></details>`;
+          })()
+        : "";
+      notice.innerHTML = real
+        ? `<div class="alert error"><b>真实选题卡生成失败，已保留你的缺口选择。</b> 不会自动重试；请检查失败提示后重试。${failureDetails}<div style="margin-top:8px"><button type="button" class="btn secondary small" data-action="retryTopics">重试生成</button> <button type="button" class="btn ghost small" data-nav="gaps">返回缺口选择</button></div></div>`
+        : `<div class="alert error"><b>选题卡生成失败，已保留你的缺口选择。</b> 可重试；当前仅使用固定模拟数据，不调用模型 API。${failureDetails}<div style="margin-top:8px"><button type="button" class="btn secondary small" data-action="retryTopics">重试生成</button> <button type="button" class="btn ghost small" data-nav="gaps">返回缺口选择</button></div></div>`;
+      list.innerHTML = `<div class="empty">生成失败时不展示旧卡，避免引用错误缺口。</div>`;
+      exportBtn.disabled = true;
+      return;
+    }
+
+    if(state.topicsStale){
+      notice.innerHTML = `<div class="alert warn"><b>缺口选择已变化，旧选题卡已失效。</b> 请重新生成，避免卡片引用错误缺口。<div style="margin-top:8px"><button type="button" class="btn secondary small" data-action="retryTopics">重新生成</button> <button type="button" class="btn ghost small" data-nav="gaps">返回修改选择</button></div></div>`;
+      list.innerHTML = `<div class="empty">旧卡已失效，不提供导出。</div>`;
+      exportBtn.disabled = true;
+      return;
+    }
+
+    if(!state.topics.length){
+      notice.innerHTML = "";
+      list.innerHTML = `<div class="empty">还没有生成选题卡。请先返回缺口页勾选至少 1 条正式缺口。<div style="margin-top:12px"><button type="button" class="btn secondary" data-nav="gaps">返回缺口页</button></div></div>`;
+      exportBtn.disabled = true;
+      return;
+    }
+
+    if(state.topics.length < 2){
+      notice.innerHTML = `<div class="alert warn"><b>仅生成 ${state.topics.length} 张（目标 2–3 张）。</b> 原因是已选正式缺口数量不足；未凑数。</div>`;
+    } else {
+      notice.innerHTML = "";
+    }
+    list.innerHTML = state.topics.map(t => topicCardHtml(t)).join("");
+    exportBtn.disabled = false;
+  }
+
+  function topicCardHtml(t){
+    return `
+      <article class="topic-card">
+        <div class="topic-head">
+          <div><span class="badge type">${esc(t.id)}</span><h3>${esc(t.name)}</h3></div>
+          <button type="button" class="btn ghost small" data-nav="gaps">对应缺口 ${esc(t.gapId)}</button>
+        </div>
+        <div class="topic-grid">
+          <div class="topic-field"><b>1. 选题编号与名称</b>${esc(t.id)} · ${esc(t.name)}</div>
+          <div class="topic-field"><b>2. 研究问题</b>${esc(t.question)}</div>
+          <div class="topic-field"><b>3. 对应缺口</b>${esc(t.gapId)}</div>
+          <div class="topic-field"><b>4. 相对本文献集的潜在创新点</b>${esc(t.innovation)}</div>
+          <div class="topic-field" style="grid-column:1/-1"><b>5. 研究思路与方法</b>${esc(t.method)}</div>
+          <div class="topic-field" style="grid-column:1/-1"><b>6. 可行性</b>
+            <div class="feasibility">
+              <b>数据/案例：</b>${esc(t.feasibility.data)}<br>
+              <b>可用时间：</b>${esc(t.feasibility.time)}<br>
+              <b>兴趣方向：</b>${esc(t.feasibility.interest)}
+            </div>
+          </div>
+          <div class="topic-field"><b>7. 预期贡献</b>${esc(t.contribution)}</div>
+          <div class="topic-field"><b>8. 风险与替代方案</b>${esc(t.risks)}</div>
+          <div class="topic-field" style="grid-column:1/-1"><b>9. 需进一步验证的事项</b>${esc(t.verify)}</div>
+          <div class="topic-field" style="grid-column:1/-1"><b>10. 参考文献</b>${esc(t.refs)}</div>
+        </div>
+      </article>`;
+  }
+
+  function makeTopics(gaps){
+    const c = getConstraints();
+    return gaps.slice(0, 3).map((g, i) => {
+      const t = TOPIC_TEMPLATES[g.id] || {
+        name:"基于该缺口的候选选题",
+        question:"如何围绕该缺口设计一个可执行的研究问题？",
+        innovation:"围绕证据中的空白提出新的研究情境。",
+        method:"案例研究 / 问卷，按可获得数据选择。",
+        contribution:"补充该缺口对应的证据。",
+        risks:"数据可得性不足。",
+        verify:"与导师确认研究范围与数据来源。",
+        refs:"模拟参考文献：" + g.id + " 证据文献。"
+      };
+      return {
+        id:"T-0" + (i + 1),
+        gapId:g.id,
+        name:t.name,
+        question:t.question,
+        innovation:t.innovation,
+        method:t.method,
+        feasibility:{
+          interest:c.interest || "未填写",
+          data:c.dataCase || "未填写",
+          time:c.time || "未填写"
+        },
+        contribution:t.contribution,
+        risks:t.risks,
+        verify:t.verify,
+        refs:t.refs
+      };
+    });
+  }
+
+  async function generateTopics(){
+    if(!state.selected.size){
+      toast("请先勾选至少 1 条正式缺口。", "error");
+      nav("gaps");
+      return;
+    }
+    const selectedGaps = state.gaps.filter(g => state.selected.has(g.id));
+    const real = state.analysisMode === "real";
+    const topicConsent = $("#topicSendConsent");
+    if(real && (!topicConsent || !topicConsent.checked)){
+      toast("请先勾选本次选题请求的外部发送确认。", "error");
+      return;
+    }
+    if(!real && state.topicFailOnce && state.topicAttempt === 0){
+      state.topicAttempt++;
+      state.topicError = true;
+      state.topicFailure = null;
+      state.topics = [];
+      state.topicsGenerated = false;
+      renderTopics();
+      nav("topics");
+      toast("模拟选题生成失败，已保留缺口选择。", "error");
+      return;
+    }
+    const button = $("#generateBtn");
+    button.disabled = true;
+    state.topicFailure = null;
+    try {
+      const endpoint = real
+        ? `/api/tasks/${encodeURIComponent(currentTaskId)}/topics`
+        : "/api/demo/topics";
+      const requestBody = real
+        ? {
+            gapIds: selectedGaps.map(g => g.id),
+            constraints: getConstraints(),
+            externalSendConsent: true,
+            acknowledgeTrainingRetention: true
+          }
+        : {
+            gapIds: selectedGaps.map(g => g.id),
+            constraints: getConstraints()
+          };
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody)
+      });
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok || !data || !Array.isArray(data.topics)){
+        const error = new Error(data && data.message ? data.message : "选题生成失败，请重试。");
+        error.usage = data && data.usage ? data.usage : null;
+        error.topicFailure = {
+          error: data && typeof data.error === "string"
+            ? data.error
+            : (response.ok ? "REAL_TOPICS_INVALID_RESPONSE" : "REAL_TOPICS_REQUEST_FAILED"),
+          httpStatus: response.status,
+          stage: data && typeof data.stage === "string" ? data.stage : null,
+          cause: data && typeof data.cause === "string" ? data.cause : null,
+          issues: data && Array.isArray(data.issues)
+            ? data.issues.slice(0, 5).map(issue => ({
+                path: typeof issue?.path === "string" ? issue.path : "",
+                code: typeof issue?.code === "string" ? issue.code : "unknown"
+              }))
+            : [],
+          usage: data && data.usage ? data.usage : null
+        };
+        throw error;
+      }
+      state.topicAttempt++;
+      state.topicError = false;
+      state.topicFailure = null;
+      state.topicsStale = false;
+      state.topicUsage = data.usage || null;
+      state.topics = data.topics.map(topic => ({
+        ...topic,
+        verify: topic.verificationSuggestion,
+        refs: topic.references.join("；")
+      }));
+      state.topicsGenerated = true;
+      state.topicsSelectionSnapshot = selectionKey();
+      renderTopics();
+      nav("topics");
+      toast(real
+        ? "已生成真实选题卡；请核对缺口回溯、约束和参考依据。"
+        : "已生成固定模拟选题卡；内容不基于当前真实文献。");
+    } catch (error) {
+      state.topicAttempt++;
+      state.topicError = true;
+      state.topicFailure = error.topicFailure || {
+        error: "CLIENT_REQUEST_FAILED",
+        httpStatus: null,
+        stage: "client",
+        cause: null,
+        issues: [],
+        usage: null
+      };
+      state.topicUsage = state.topicFailure.usage || null;
+      state.topics = [];
+      state.topicsGenerated = false;
+      let message = error.message || "选题生成失败，请重试。";
+      const usage = error.usage;
+      if(usage && (Number.isFinite(usage.prompt_tokens)
+        || Number.isFinite(usage.completion_tokens)
+        || Number.isFinite(usage.total_tokens))){
+        message += ` Token 用量：prompt ${usage.prompt_tokens ?? "未知"} / completion ${usage.completion_tokens ?? "未知"} / total ${usage.total_tokens ?? "未知"}。`;
+      }
+      renderTopics();
+      nav("topics");
+      toast(message, "error");
+    } finally {
+      button.disabled = state.selected.size === 0;
+      if(real && topicConsent){
+        topicConsent.checked = false;
+      }
+    }
+  }
+
+  function renderExport(){
+    const real = state.analysisMode === "real";
+    const err = $("#exportError");
+    if(state.exportError){
+      err.innerHTML = `<div class="alert error"><b>导出失败，请重试；已选内容不会丢失。</b> 原型中这是一个可恢复的模拟错误。</div>`;
+    } else {
+      err.innerHTML = "";
+    }
+
+    const counts = countFiles();
+    const refs = [];
+    state.gaps.forEach(g => g.evidence.forEach(e => { if(!refs.includes(e.doc)) refs.push(e.doc); }));
+    const gapHtml = state.gaps.length
+      ? state.gaps.map(g => `<div class="preview-gap"><b>${esc(g.id)} · ${esc(g.title)}</b><br><span class="muted">类型 ${esc(g.type)} · 置信度 ${esc(g.confidence)} · ${esc(g.strength)}</span><br>${esc(g.description)}</div>`).join("")
+      : `<div class="empty">未找到正式缺口。</div>`;
+    const topicHtml = state.topics.length
+      ? state.topics.map(t => `<div class="preview-gap"><b>${esc(t.id)} · ${esc(t.name)}</b><br><span class="muted">对应 ${esc(t.gapId)}</span><br>${esc(t.question)}</div>`).join("")
+      : `<div class="alert warn">${real ? "真实选题卡生成尚未接入模型；本次未生成选题卡。" : "未生成选题卡；原因见缺口页（无正式缺口或未勾选）。"}</div>`;
+    const usage = state.analysisUsage;
+    const usageText = usage && Number.isFinite(usage.total_tokens)
+      ? `Token prompt ${usage.prompt_tokens ?? "?"} / completion ${usage.completion_tokens ?? "?"} / total ${usage.total_tokens}`
+      : "Token 用量未知";
+
+    $("#exportPreview").innerHTML = `
+      <div class="alert info"><b>${real ? "真实模型分析：" : "模拟数据："}</b>${real ? "本预览来自你本次确认后发送给 DeepSeek 的文献分析；模型可能训练/留存，结果需人工核对。" : "本预览不包含真实论文内容，也未调用模型 API。"}</div>
+      <h3>候选缺口清单</h3>
+      ${gapHtml}
+      <h3>候选选题卡</h3>
+      ${topicHtml}
+      <h3>参考文献</h3>
+      <ul>${refs.map(r => `<li>${esc(r)}${real ? "" : "（模拟文献）"}</li>`).join("") || "<li>无</li>"}</ul>
+      <h3>生成说明</h3>
+      <p class="small">生成时间：${esc(new Intl.DateTimeFormat("zh-CN").format(new Date()))} · ${real ? `真实分析 ${state.analysisCorpusDocumentCount} 篇 · ${usageText}` : `页面文献 ${state.files.length} 篇 · 成功 ${counts.success} / 仅摘要 ${counts.abstract} / 失败 ${counts.failed} · 固定模拟数据；模型调用 0 次`}${state.analysisFailures.length ? ` · 失败步骤 ${state.analysisFailures.length}` : ""}</p>
+      <h3>免责声明</h3>
+      <p class="small">${real ? "结果基于本次授权发送给 DeepSeek 的文献集，不声称覆盖领域全部文献，不保证选题绝对新颖；DeepSeek 可能将输入用于训练或留存，留存期限未明确；所有缺口与选题均需补充检索并与导师确认。" : "结果仅代表所提供文献集内部的观察，不声称覆盖领域全部文献，不保证选题绝对新颖；所有缺口与选题均需补充检索并与导师确认。没有可定位原文片段的内容不得列为正式缺口。"}</p>
+    `;
+  }
+
+  function buildReportText(){
+    const real = state.analysisMode === "real";
+    const counts = countFiles();
+    const refs = [];
+    state.gaps.forEach(g => g.evidence.forEach(e => { if(!refs.includes(e.doc)) refs.push(e.doc); }));
+    const usage = state.analysisUsage;
+    const usageText = usage && Number.isFinite(usage.total_tokens)
+      ? `Token prompt ${usage.prompt_tokens ?? "?"} / completion ${usage.completion_tokens ?? "?"} / total ${usage.total_tokens}`
+      : "Token 用量未知";
+    const lines = [];
+    lines.push(real ? "# 缺口与选题报告（真实分析）" : "# 缺口与选题报告（原型模拟）", "");
+    lines.push(real
+      ? "> 本报告来自你本次确认后发送给 DeepSeek 的文献分析；模型可能训练/留存，结果需人工核对。"
+      : "> 本报告为交互原型模拟数据，不包含真实论文内容，未调用模型 API。", "");
+    lines.push("## 候选缺口清单", "");
+    state.gaps.forEach(g => {
+      lines.push(`### ${g.id} · ${g.title}`);
+      lines.push(`- 类型：${g.type}；置信度：${g.confidence}；依据强度：${g.strength}`);
+      lines.push(`- 描述：${g.description}`);
+      lines.push(`- 为什么是缺口：${g.reasoning}`);
+      g.evidence.forEach(e => lines.push(`- 证据：${e.doc} ${e.loc}：“${e.quote}”`));
+      lines.push("");
+    });
+    lines.push("## 候选选题卡", "");
+    state.topics.forEach(t => {
+      lines.push(`### ${t.id} · ${t.name}`);
+      lines.push(`- 研究问题：${t.question}`);
+      lines.push(`- 对应缺口：${t.gapId}`);
+      lines.push(`- 创新点：${t.innovation}`);
+      lines.push(`- 研究思路与方法：${t.method}`);
+      lines.push(`- 可行性：数据/案例=${t.feasibility.data}；时间=${t.feasibility.time}；兴趣=${t.feasibility.interest}`);
+      lines.push(`- 预期贡献：${t.contribution}`);
+      lines.push(`- 风险与替代：${t.risks}`);
+      lines.push(`- 需进一步验证：${t.verify}`);
+      lines.push(`- 参考文献：${t.refs}`);
+      lines.push("");
+    });
+    lines.push("## 参考文献", "");
+    refs.forEach(r => lines.push(real ? `- ${r}` : `- ${r}（模拟文献）`));
+    lines.push("", "## 生成说明", "");
+    lines.push(`- 生成时间：${new Intl.DateTimeFormat("zh-CN").format(new Date())}${real ? "（真实模型分析）" : "（固定模拟演示）"}`);
+    if(real){
+      lines.push(`- 真实分析文献：${state.analysisCorpusDocumentCount} 篇；${usageText}`);
+      if(state.analysisFailures.length){
+        lines.push(`- 失败步骤：${state.analysisFailures.length} 个；结果只基于通过校验的材料`);
+      }
+    }else{
+      lines.push(`- 页面文献列表：${state.files.length} 篇；成功 ${counts.success} / 仅摘要 ${counts.abstract} / 失败 ${counts.failed}`);
+      if(state.analysisDisclosure){
+        lines.push(`- 固定模拟分析语料：${state.analysisCorpusDocumentCount || 5} 篇；不使用页面当前文献列表`);
+      }
+      lines.push(`- 模型调用：模拟 0 次`);
+    }
+    lines.push("", "## 免责声明", "");
+    lines.push(real
+      ? "结果基于本次授权发送给 DeepSeek 的文献集，不声称覆盖领域全部文献，不保证选题绝对新颖；DeepSeek 可能将输入用于训练或留存，留存期限未明确；所有缺口与选题均需补充检索并与导师确认。"
+      : "结果仅代表所提供文献集内部的观察，不声称覆盖领域全部文献，不保证选题绝对新颖；所有缺口与选题均需补充检索并与导师确认。没有可定位原文片段的内容不得列为正式缺口。");
+    return lines.join("\n");
+  }
+
+  function downloadBlob(filename, content, type){
+    const blob = new Blob([content], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+
+  async function handleExport(kind){
+    if(state.exportFailOnce && state.exportAttempt === 0){
+      state.exportAttempt++;
+      state.exportError = true;
+      renderExport();
+      toast("模拟导出失败，请重试。", "error");
+      return;
+    }
+    state.exportAttempt++;
+    state.exportError = false;
+    renderExport();
+    const text = buildReportText();
+    const label = state.analysisMode === "real" ? "真实分析" : "模拟";
+    if(kind === "md"){
+      downloadBlob(`缺口与选题报告_${label}.md`, text, "text/markdown;charset=utf-8");
+      toast(`已生成 Markdown ${label}报告。`);
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/export-word", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      if(!response.ok){
+        let data = null;
+        try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+        throw new Error(data && data.message ? data.message : "Word 导出失败，请重试。");
+      }
+      const blob = await response.blob();
+      downloadBlob(
+        `缺口与选题报告_${label}.docx`,
+        blob,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      );
+      toast(`已生成 Word ${label}报告（.docx）。`);
+    } catch (error) {
+      state.exportError = true;
+      renderExport();
+      toast(error.message || "Word 导出失败，请重试。", "error");
+    }
+  }
+
+  function resetToStart(){
+    resetStatePreservingRuntime();
+    currentTaskId = null;
+    $("#noticeCheck").checked = false;
+    $("#doiInput").value = "";
+    setConstraints({});
+    renderFiles();
+    renderStartState();
+    nav("start");
+  }
+
+  function normalSetup(){
+    state.files = clone(NORMAL_FILES);
+    setConstraints(SAMPLE_CONSTRAINTS);
+    state.gapMode = "normal";
+  }
+
+  function loadScenario(name){
+    resetStatePreservingRuntime();
+    state.analysisDisclosure = "原型场景使用固定模拟数据，不基于真实论文内容。";
+    state.analysisCorpusDocumentCount = 5;
+    currentTaskId = null;
+    $("#noticeCheck").checked = true;
+    state.noticeAccepted = true;
+    $("#startNewBtn").disabled = false;
+
+    if(name === "start" || name === "reset"){
+      resetToStart();
+      return;
+    }
+    if(name === "input" || name === "normal"){
+      normalSetup();
+      renderFiles(); nav("input");
+      if(name === "normal") toast("已载入正常流程示例：12 篇文献 + 示例约束，点击“开始分析”。");
+      return;
+    }
+    if(name === "mixed"){
+      state.files = clone(MIXED_FILES);
+      setConstraints(SAMPLE_CONSTRAINTS);
+      renderFiles(); nav("input");
+      toast("已载入解析混合示例：成功/仅摘要/失败。");
+      return;
+    }
+    if(name === "all-fail"){
+      state.files = clone(ALL_FAIL_FILES);
+      setConstraints(SAMPLE_CONSTRAINTS);
+      renderFiles(); nav("input");
+      showInputError("全部文献解析失败，不能开始分析。请移除失败项、更换文件或重试。");
+      return;
+    }
+    if(name === "missing-constraints"){
+      state.files = clone(NORMAL_FILES);
+      setConstraints({});
+      renderFiles(); nav("input");
+      toast("已载入文献但清空约束：点击“开始分析”查看校验。");
+      return;
+    }
+    if(name === "no-gaps" || name === "few-gaps" || name === "no-selection" || name === "gaps"){
+      normalSetup();
+      state.analysisDone = true;
+      state.gaps = name === "no-gaps" ? [] : name === "few-gaps" ? clone(FEW_GAPS) : clone(NORMAL_GAPS);
+      state.fClues = clone(F_CLUES);
+      renderFiles(); nav("gaps");
+      if(name === "no-gaps") toast("已载入“无正式缺口”示例。");
+      if(name === "few-gaps") toast("已载入“少量缺口”示例：仅 2 条。");
+      if(name === "no-selection") toast("已载入“未勾选缺口”示例：生成按钮禁用。");
+      return;
+    }
+    if(name === "topics" || name === "export" || name === "topic-fail" || name === "export-fail"){
+      normalSetup();
+      state.analysisDone = true;
+      state.gaps = clone(NORMAL_GAPS);
+      state.fClues = clone(F_CLUES);
+      state.selected = new Set(["G-01","G-02"]);
+      state.topicsGenerated = true;
+      state.topicsSelectionSnapshot = selectionKey();
+      renderFiles();
+
+      if(name === "topic-fail"){
+        state.topicFailOnce = true;
+        state.topicAttempt = 1;
+        state.topicError = true;
+        state.topics = [];
+        renderTopics(); nav("topics");
+        toast("已载入“选题生成失败”示例：点击重试可成功。");
+        return;
+      }
+
+      state.topics = makeTopics(state.gaps.filter(g => state.selected.has(g.id)));
+      if(name === "export-fail"){
+        state.exportFailOnce = true;
+        state.exportAttempt = 0;
+        renderExport(); nav("export");
+        toast("已载入“导出失败”示例：点击下载会先失败，再重试可成功。");
+        return;
+      }
+      renderTopics(); nav(name === "export" ? "export" : "topics");
+      if(name === "topics") toast("已载入选题卡示例：已选 G-01、G-02。");
+      return;
+    }
+    normalSetup();
+    renderFiles(); nav("input");
+  }
+
+  // Global navigation / actions
+  document.addEventListener("click", (e) => {
+    const navBtn = e.target.closest("[data-nav]");
+    if(navBtn){
+      e.preventDefault();
+      nav(navBtn.dataset.nav);
+      return;
+    }
+    const actionBtn = e.target.closest("[data-action]");
+    if(actionBtn){
+      e.preventDefault();
+      if(actionBtn.dataset.action === "retryTopics") generateTopics();
+      return;
+    }
+    const doiDownloadBtn = e.target.closest("[data-doi-download]");
+    if(doiDownloadBtn){
+      e.preventDefault();
+      fetchDoiFulltext(Number(doiDownloadBtn.dataset.doiDownload));
+      return;
+    }
+    const biblioBtn = e.target.closest("[data-save-biblio]");
+    if(biblioBtn){
+      e.preventDefault();
+      saveBibliographicInfo(Number(biblioBtn.dataset.saveBiblio), biblioBtn);
+      return;
+    }
+    const removeBtn = e.target.closest("[data-remove]");
+    if(removeBtn){
+      e.preventDefault();
+      state.files.splice(Number(removeBtn.dataset.remove), 1);
+      renderFiles();
+      return;
+    }
+    const scenarioBtn = e.target.closest("[data-scenario]");
+    if(scenarioBtn){
+      e.preventDefault();
+      loadScenario(scenarioBtn.dataset.scenario);
+    }
+  });
+
+  $("#noticeCheck").addEventListener("change", renderStartState);
+  $("#startNewBtn").addEventListener("click", async () => {
+    if(!state.noticeAccepted) return;
+    const btn = $("#startNewBtn");
+    const hint = $("#noticeHint");
+    const errorBox = $("#taskError");
+    const label = btn.textContent;
+    errorBox.classList.add("hidden");
+    errorBox.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "创建中…";
+    try {
+      const response = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ consentAccepted: true })
+      });
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+      if(!response.ok || !data || !data.task || !data.task.taskId){
+        throw new Error((data && data.message) || "任务创建失败，请稍后重试。");
+      }
+      // 仅保存在当前页面内存；不写 localStorage/sessionStorage。
+      currentTaskId = data.task.taskId;
+      nav("input");
+      toast(`任务已创建（${currentTaskId.slice(0, 8)}…，仅本页内存）`);
+    } catch (error) {
+      errorBox.textContent = error.message || "任务创建失败，请稍后重试。";
+      errorBox.classList.remove("hidden");
+      hint.textContent = "未创建任务，请重试。";
+    } finally {
+      btn.textContent = label;
+      btn.disabled = !state.noticeAccepted;
+    }
+  });
+  $("#fileInput").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    uploadSelectedFiles(files);
+  });
+  $("#demoFilesBtn").addEventListener("click", () => { state.files = clone(NORMAL_FILES); renderFiles(); clearFieldErrors(); toast("已载入 12 篇示例文献（状态为模拟）。"); });
+  $("#extractTextBtn").addEventListener("click", extractText);
+  $("#clearFilesBtn").addEventListener("click", () => { state.files = []; renderFiles(); clearFieldErrors(); });
+  $("#addDoiBtn").addEventListener("click", addDoiMetadata);
+  $("#fillConstraintsBtn").addEventListener("click", () => { setConstraints(SAMPLE_CONSTRAINTS); toast("已填入示例约束。"); });
+  $("#analyzeBtn").addEventListener("click", startAnalysis);
+  $("#generateBtn").addEventListener("click", generateTopics);
+  $("#exportGapsBtn").addEventListener("click", () => nav("export"));
+  $("#exportBtn").addEventListener("click", () => nav("export"));
+  $("#downloadMd").addEventListener("click", () => handleExport("md"));
+  $("#downloadWord").addEventListener("click", () => handleExport("word"));
+  $("#printBtn").addEventListener("click", () => { window.print(); });
+  $("#deleteTask").addEventListener("click", () => {
+    if(confirm("删除后不可恢复：结果与残留文件将一并清除。确认删除任务？")){
+      resetToStart();
+      toast("任务已删除（模拟）。");
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-gap-select]");
+    if(cb){
+      const id = cb.dataset.gapSelect;
+      if(cb.checked && !state.selected.has(id)){
+        if(state.selected.size >= 3){
+          cb.checked = false;
+          toast("最多勾选 3 条正式缺口，再生成 2–3 张选题卡。", "error");
+          return;
+        }
+        state.selected.add(id);
+      } else {
+        state.selected.delete(id);
+      }
+      if(state.topicsGenerated && selectionKey() !== state.topicsSelectionSnapshot){
+        state.topics = [];
+        state.topicsGenerated = false;
+        state.topicsStale = true;
+      }
+      renderGaps();
+    }
+    const filterBtn = e.target.closest("[data-filter]");
+    if(filterBtn){
+      state.gapFilter = filterBtn.dataset.filter;
+      renderGaps();
+    }
+  });
+
+  // Filter buttons are <button>; use click (change doesn't apply)
+  document.addEventListener("click", (e) => {
+    const filterBtn = e.target.closest("[data-filter]");
+    if(filterBtn){
+      e.preventDefault();
+      state.gapFilter = filterBtn.dataset.filter;
+      renderGaps();
+    }
+  });
+
+  // initial
+  renderFiles();
+  renderStartState();
+  nav("start");
+  loadRuntimeConfig();
+
+  const demo = new URLSearchParams(location.search).get("demo");
+  if(demo){
+    loadScenario(demo);
+  }
+})();
+</script>
+</body>
+</html>

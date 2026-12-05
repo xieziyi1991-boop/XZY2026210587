@@ -1,0 +1,17 @@
+# 依赖与本地配置
+node_modules/
+.env
+.env.*
+!.env.example
+
+# 日志、构建与覆盖率
+*.log
+dist/
+coverage/
+
+# 防御性忽略：项目目录不应存放运行数据（运行数据在 %LOCALAPPDATA%\AI缺口挖掘助手\data）
+data/
+uploads/
+exports/
+
+# 说明：.gitignore 只能阻止 Git 收录，不能阻止 OneDrive 同步。
