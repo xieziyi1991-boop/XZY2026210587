@@ -1,5 +1,6 @@
 import path from "node:path";
 
+const MIB = 1024 * 1024;
 const VALID_LLM_MODES = new Set(["mock", "real"]);
 
 function readLlmMode() {
@@ -16,10 +17,23 @@ function readLocalAppData() {
   const localAppData = (process.env.LOCALAPPDATA || "").trim();
   if (!localAppData) {
     throw new Error(
-      "LOCALAPPDATA 未设置，无法确定运行数据目录。拒绝回退到项目目录；请修复 Windows 用户环境变量后重试。"
+      "DATA_ROOT 未设置且 LOCALAPPDATA 不可用。云端必须设置 DATA_ROOT；本机运行请修复 Windows 用户环境变量。"
     );
   }
   return localAppData;
+}
+
+function readDataRoot() {
+  const raw = (process.env.DATA_ROOT || "").trim();
+  if (raw) {
+    if (!path.isAbsolute(raw)) {
+      throw new Error("DATA_ROOT 必须是绝对路径；Railway Volume 通常挂载到 /data。");
+    }
+    return path.resolve(raw);
+  }
+
+  // 本机兼容路径；云端必须显式设置 DATA_ROOT，不会回退到项目目录。
+  return path.join(readLocalAppData(), "AI缺口挖掘助手", "data");
 }
 
 function readPort() {
@@ -31,23 +45,101 @@ function readPort() {
   return port;
 }
 
+function readHost() {
+  const raw = (process.env.HOST || "0.0.0.0").trim();
+  if (!raw) {
+    throw new Error("HOST 不能为空。");
+  }
+  return raw;
+}
+
+function readBytes(name, fallback) {
+  const raw = (process.env[name] || "").trim();
+  if (!raw) return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`${name} 必须是字节数（十进制整数）。`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${name} 超出安全范围。`);
+  }
+  return value;
+}
+
+function readPositiveInteger(name, fallback) {
+  const raw = (process.env[name] || "").trim();
+  if (!raw) return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`${name} 必须是正整数。`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${name} 超出安全范围。`);
+  }
+  return value;
+}
+
 const llmMode = readLlmMode();
-const localAppData = readLocalAppData();
-const appRoot = path.join(localAppData, "AI缺口挖掘助手");
+const dataRoot = readDataRoot();
+const isRailway = Boolean(
+  process.env.RAILWAY_ENVIRONMENT
+  || process.env.RAILWAY_PROJECT_ID
+  || process.env.RAILWAY_SERVICE_ID
+);
+
+const accessPassword = (process.env.ACCESS_PASSWORD || "").trim();
+const accessUser = (process.env.ACCESS_USER || "student").trim();
+const authRequired = Boolean(accessPassword)
+  || isRailway
+  || process.env.NODE_ENV === "production"
+  || process.env.REQUIRE_ACCESS_AUTH === "1";
+
+if (authRequired && accessPassword.length < 12) {
+  throw new Error(
+    "ACCESS_PASSWORD 未设置或少于 12 个字符。公开部署必须设置足够长的访问密码；不要在代码或仓库中写入该密码。"
+  );
+}
+if (!accessUser || accessUser.includes(":")) {
+  throw new Error("ACCESS_USER 无效：不能为空且不能包含冒号。");
+}
+
+const dataQuotaBytes = readBytes("DATA_QUOTA_BYTES", 384 * MIB);
+const maxTaskBytes = readBytes("MAX_TASK_BYTES", 150 * MIB);
+const maxFileBytes = readBytes("MAX_FILE_BYTES", 30 * MIB);
+const maxFiles = readPositiveInteger("MAX_FILES", 30);
+const minFiles = readPositiveInteger("MIN_FILES", 10);
+
+if (maxTaskBytes > dataQuotaBytes) {
+  throw new Error("MAX_TASK_BYTES 不能大于 DATA_QUOTA_BYTES。");
+}
+if (maxFileBytes > maxTaskBytes) {
+  throw new Error("MAX_FILE_BYTES 不能大于 MAX_TASK_BYTES。");
+}
+if (maxFiles < minFiles) {
+  throw new Error("MAX_FILES 不能小于 MIN_FILES。");
+}
+
+const storageLabel = (process.env.DATA_LOCATION_LABEL || "").trim()
+  || (isRailway ? "Railway 云端持久卷" : "本机数据目录");
 
 const config = Object.freeze({
   llmMode,
   isMock: llmMode === "mock",
   isReal: llmMode === "real",
-  localAppData,
-  appRoot,
-  dataRoot: path.join(appRoot, "data"),
-  secretsPath: path.join(appRoot, "secrets.env"),
+  isRailway,
+  deployment: isRailway ? "railway" : "local",
+  storageLabel,
+  dataRoot,
   port: readPort(),
-  minFiles: 10,
-  maxFiles: 30,
-  maxFileBytes: 30 * 1024 * 1024,
-  maxTaskBytes: 200 * 1024 * 1024
+  host: readHost(),
+  authRequired,
+  accessUser,
+  accessPassword,
+  minFiles,
+  maxFiles,
+  maxFileBytes,
+  maxTaskBytes,
+  dataQuotaBytes
 });
 
 export { config };

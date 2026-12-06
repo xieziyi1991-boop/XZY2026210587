@@ -201,6 +201,19 @@ export async function updateDocumentExtraction(taskId, documentId, updates = {})
 }
 
 /**
+ * 删除整个任务目录，包括 task.json、PDF、提取文本和暂存文件。
+ * 调用方应先取得任务文件锁，避免与上传/下载同时进行。
+ */
+export async function deleteTask(taskId) {
+  return withTaskWriteLock(taskId, async () => {
+    const { taskDir } = getTaskPaths(taskId);
+    await getTask(taskId);
+    await rm(taskDir, { recursive: true, force: true });
+    return { taskId, deleted: true };
+  });
+}
+
+/**
  * 保存本地上传 PDF 的手动书目信息。
  * 无 DOI 时必须同时提供标题和年份；不改变 PDF、提取状态或全文状态。
  */

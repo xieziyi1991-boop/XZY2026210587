@@ -230,7 +230,7 @@
       </div>
       <div class="alert error hidden" id="taskError"></div>
     </div>
-    <p class="footer-note" id="runtimeFooterNote">PDF 与提取文本只保存在本机数据目录。当前为固定模拟演示，不代表当前上传文献的分析结果；不会发送论文内容或调用模型 API。</p>
+    <p class="footer-note" id="runtimeFooterNote">PDF 与提取文本会保存到当前数据目录。当前为固定模拟演示，不代表当前上传文献的分析结果；不会发送论文内容或调用模型 API。</p>
   </section>
 
   <!-- 文献与约束页 -->
@@ -247,13 +247,14 @@
     <div class="grid-input">
       <div class="card">
         <h3>文献接入</h3>
+        <div class="alert warn" id="storageDisclosure">上传前说明：PDF 和任务数据会保存到数据目录。删除任务会清除该任务目录下的 PDF、提取文本和任务记录。</div>
         <div class="upload-row">
           <input type="file" id="fileInput" accept=".pdf" multiple hidden>
           <label for="fileInput" class="btn secondary">选择 PDF 文件</label>
           <button type="button" class="btn ghost" id="demoFilesBtn">载入示例文献（12 篇，模拟）</button>
           <button type="button" class="btn ghost" id="clearFilesBtn">清空</button>
         </div>
-        <p class="small" id="inputFilesNote" style="margin-top:8px">真实选择文件会上传到本机数据目录；PDF 本机文本提取与 success/failed 判定已实现；DOI 元数据仅摘要、DOI 全文手动逐候选获取已实现；缺口和选题当前仅使用固定模拟语料演示，不分析你上传的论文。</p>
+        <p class="small" id="inputFilesNote" style="margin-top:8px">上传的 PDF 和任务数据会保存到当前数据目录；PDF 文本提取与 success/failed 判定已实现。当前缺口和选题仅使用固定模拟语料演示，不分析你上传的论文。</p>
         <div class="summary" id="fileSummary"></div>
         <div class="file-list" id="fileList"></div>
         <div class="upload-row" style="margin-top:10px">
@@ -421,8 +422,8 @@
           <button type="button" class="btn ghost" id="printBtn">浏览器打印 / PDF（模拟）</button>
         </div>
         <div class="divider"></div>
-        <p class="small"><b>结果保留：</b>30 天，可提前删除；不建立长期历史库。</p>
-        <p class="small"><b>原始文件：</b>分析完成后删除原始 PDF 与全文中间文件；重跑需重新上传。</p>
+        <p class="small"><b>结果保留：</b>任务数据保留在当前数据目录，直到你在本页删除任务；不建立长期历史库。</p>
+        <p class="small"><b>原始文件：</b>分析不会自动删除原始 PDF；点击删除任务会一并清除该任务的 PDF、提取文本和任务记录。</p>
         <div class="divider"></div>
         <button type="button" class="btn danger" id="deleteTask">删除任务</button>
       </aside>
@@ -601,6 +602,9 @@
       analysisFailures:[],
       llmMode:"mock",
       realAnalysisEnabled:false,
+      deployment:"local",
+      storageLabel:"数据目录",
+      limits:{minFiles:10,maxFiles:30,maxFileBytes:30*1024*1024,maxTaskBytes:150*1024*1024,dataQuotaBytes:384*1024*1024},
       gapMode:"normal",
       gaps:[],
       fClues:[],
@@ -628,9 +632,15 @@
   function resetStatePreservingRuntime(){
     const llmMode = state.llmMode;
     const realAnalysisEnabled = state.realAnalysisEnabled;
+    const deployment = state.deployment;
+    const storageLabel = state.storageLabel;
+    const limits = state.limits;
     state = initialState();
     state.llmMode = llmMode;
     state.realAnalysisEnabled = realAnalysisEnabled;
+    state.deployment = deployment;
+    state.storageLabel = storageLabel;
+    state.limits = limits;
   }
 
   function updateRuntimeCopy(){
@@ -644,8 +654,8 @@
     const footer = $("#runtimeFooterNote");
     if(footer){
       footer.textContent = real
-        ? "PDF 与提取文本只保存在本机数据目录。真实模式仅在本次外发确认后发送文献；DeepSeek 可能训练/留存，结果需人工核对。"
-        : "PDF 与提取文本只保存在本机数据目录。当前为固定模拟演示，不代表当前上传文献的分析结果；不会发送论文内容或调用模型 API。";
+        ? `PDF 与提取文本保存在${state.storageLabel}。真实模式仅在本次外发确认后发送文献；DeepSeek 可能训练/留存，结果需人工核对。`
+        : `PDF 与提取文本保存在${state.storageLabel}。当前为固定模拟演示，不代表当前上传文献的分析结果；不会发送论文内容或调用模型 API。`;
     }
     const inputNote = $("#inputModeNote");
     if(inputNote){
@@ -656,9 +666,20 @@
     const filesNote = $("#inputFilesNote");
     if(filesNote){
       filesNote.textContent = real
-        ? "真实模式不会自动分析或发送文献；请在本页完成提取后，勾选本次外部发送确认，再点击开始分析。"
-        : "真实选择文件会上传到本机数据目录；PDF 本机文本提取与 success/failed 判定已实现；缺口和选题当前仅使用固定模拟语料演示，不分析你上传的论文。";
+        ? `上传的 PDF 和任务数据会保存到${state.storageLabel}；真实模式不会自动分析或发送文献，请完成提取后勾选本次外部发送确认。`
+        : `上传的 PDF 和任务数据会保存到${state.storageLabel}；当前为固定模拟流程，缺口和选题不分析你上传的论文。`;
     }
+    renderStorageDisclosure();
+  }
+
+  function renderStorageDisclosure(){
+    const box = $("#storageDisclosure");
+    if(!box) return;
+    const limits = state.limits || {};
+    const fileMb = Math.round((limits.maxFileBytes || 0) / (1024 * 1024));
+    const taskMb = Math.round((limits.maxTaskBytes || 0) / (1024 * 1024));
+    const totalMb = Math.round((limits.dataQuotaBytes || 0) / (1024 * 1024));
+    box.textContent = `上传前说明：PDF 和任务数据会保存到${state.storageLabel}。当前限制：单文件 ≤ ${fileMb} MB，单任务 ≤ ${taskMb} MB，数据总量 ≤ ${totalMb} MB，每个任务最多 ${limits.maxFiles || 30} 篇。删除任务会清除该任务目录下的 PDF、提取文本和任务记录。`;
   }
 
   async function loadRuntimeConfig(){
@@ -668,6 +689,11 @@
       const data = await response.json();
       state.llmMode = data.llmMode === "real" ? "real" : "mock";
       state.realAnalysisEnabled = data.realAnalysisEnabled === true;
+      state.deployment = data.deployment === "railway" ? "railway" : "local";
+      state.storageLabel = typeof data.storageLabel === "string" && data.storageLabel
+        ? data.storageLabel
+        : "数据目录";
+      if(data.limits) state.limits = data.limits;
       updateRuntimeCopy();
       renderExternalSendPanel();
     }catch{
@@ -844,7 +870,7 @@
       `<span class="chip failed">失败 ${c.failed}</span>`,
       `<span class="chip">共 ${total} 篇</span>`,
       total < 10 ? `<span class="chip abstract">少于 10 篇：缺口判断可能不可靠</span>` : "",
-      total > 30 ? `<span class="chip abstract">超过 30 篇：建议分批</span>` : ""
+      total > (Number(state.limits.maxFiles) || 30) ? `<span class="chip abstract">超过 ${Number(state.limits.maxFiles) || 30} 篇：请分批</span>` : ""
     ].filter(Boolean).join("");
 
     const extractBtn = $("#extractTextBtn");
@@ -906,18 +932,24 @@
       showInputError("还没有创建任务。请先回到开始页勾选确认并创建任务。");
       return;
     }
-    if(files.length > 30){
-      showInputError("每次最多上传 30 个 PDF，请分批上传。");
+    const maxFiles = Number(state.limits.maxFiles) || 30;
+    const maxFileBytes = Number(state.limits.maxFileBytes) || 30 * MB;
+    if(files.length > maxFiles){
+      showInputError(`每次最多上传 ${maxFiles} 个 PDF，请分批上传。`);
+      return;
+    }
+    const oversized = files.find(file => file.size > maxFileBytes);
+    if(oversized){
+      showInputError(`《${oversized.name}》超过 ${Math.round(maxFileBytes / MB)} MB。`);
       return;
     }
 
     const realPendingCount = state.files.filter(f => f.status === "pending").length;
-    const form = new FormData();
-    if(realPendingCount + files.length > 30){
-      const ok = confirm(`当前已上传 ${realPendingCount} 篇，本批 ${files.length} 篇，累计将超过 30 篇。是否确认分批继续？`);
-      if(!ok) return;
-      form.append("confirmOver30", "true");
+    if(realPendingCount + files.length > maxFiles){
+      showInputError(`当前已有 ${realPendingCount} 篇，本批 ${files.length} 篇，合计将超过 ${maxFiles} 篇；请先删除旧任务或分批处理。`);
+      return;
     }
+    const form = new FormData();
     files.forEach(file => form.append("files", file));
 
     clearFieldErrors();
@@ -939,7 +971,7 @@
           name: doc.displayName,
           bytes: doc.sizeBytes,
           status: "pending",
-          reason: "待解析（已上传到本机数据目录）"
+          reason: `待解析（已保存到${state.storageLabel}）`
         });
       });
       renderFiles();
@@ -1237,8 +1269,13 @@
       errors.push("全部文献解析失败，不能开始分析。请移除失败项、更换文件或重试。");
     }
     const totalBytes = state.files.reduce((sum, f) => sum + (f.bytes || 0), 0);
-    if(totalBytes > 200 * MB){
-      errors.push("文献总量超过 200 MB，请分批处理。");
+    const maxTaskBytes = Number(state.limits.maxTaskBytes) || 150 * MB;
+    const maxFiles = Number(state.limits.maxFiles) || 30;
+    if(totalBytes > maxTaskBytes){
+      errors.push(`文献总量超过 ${Math.round(maxTaskBytes / MB)} MB，请分批处理。`);
+    }
+    if(state.files.length > maxFiles){
+      errors.push(`每个任务最多 ${maxFiles} 篇文献，请分批处理。`);
     }
     const c = getConstraints();
     if(!c.interest){
@@ -1256,9 +1293,6 @@
     if(errors.length){
       showInputError(errors[0]);
       return false;
-    }
-    if(state.files.length > 30){
-      toast("当前超过 30 篇：原型允许继续，但真实产品会建议分批。", "error");
     }
     return true;
   }
@@ -2093,10 +2127,32 @@
   $("#downloadMd").addEventListener("click", () => handleExport("md"));
   $("#downloadWord").addEventListener("click", () => handleExport("word"));
   $("#printBtn").addEventListener("click", () => { window.print(); });
-  $("#deleteTask").addEventListener("click", () => {
-    if(confirm("删除后不可恢复：结果与残留文件将一并清除。确认删除任务？")){
+  $("#deleteTask").addEventListener("click", async () => {
+    if(!confirm("删除后不可恢复：云端任务目录中的 PDF、提取文本和任务记录将一并清除。确认删除任务？")) return;
+    if(!currentTaskId){
       resetToStart();
-      toast("任务已删除（模拟）。");
+      toast("当前没有已创建的任务。");
+      return;
+    }
+    const taskId = currentTaskId;
+    const button = $("#deleteTask");
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = "删除中…";
+    try {
+      const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
+      if(!response.ok){
+        let data = null;
+        try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+        throw new Error((data && data.message) || "任务删除失败，请稍后重试。");
+      }
+      resetToStart();
+      toast("任务及关联文件已删除。");
+    } catch (error) {
+      toast(error.message || "任务删除失败，请稍后重试。", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
     }
   });
 

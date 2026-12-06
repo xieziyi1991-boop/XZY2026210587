@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { config } from "../config.js";
 import { getTask, TaskError } from "../store/taskStore.js";
 import {
   downloadDoiPdfCandidate,
@@ -34,9 +35,9 @@ const ERROR_MESSAGES = Object.freeze({
   "DOI_PDF_DOWNLOAD_DOCUMENT_NOT_FOUND": "DOI 文献不存在。",
   "DOI_PDF_DOWNLOAD_NOT_DOI": "该文档不是 DOI 文献记录。",
   "DOI_PDF_DOWNLOAD_ALREADY_DOWNLOADED": "该 DOI 文献已有全文文件。",
-  "DOI_PDF_DOWNLOAD_NO_SPACE": "本任务剩余可用空间不足。",
-  "DOI_PDF_DOWNLOAD_FILE_TOO_LARGE": "PDF 超过 30 MB。",
-  "DOI_PDF_DOWNLOAD_TASK_SIZE_LIMIT": "本任务累计将超过 200 MB。",
+  "DOI_PDF_DOWNLOAD_NO_SPACE": "本任务或云端持久卷剩余空间不足。",
+  "DOI_PDF_DOWNLOAD_FILE_TOO_LARGE": `PDF 超过 ${Math.round(config.maxFileBytes / (1024 * 1024))} MB。`,
+  "DOI_PDF_DOWNLOAD_TASK_SIZE_LIMIT": `本任务或云端持久卷剩余空间不足（任务上限 ${Math.round(config.maxTaskBytes / (1024 * 1024))} MB）。`,
   "DOI_PDF_DOWNLOAD_INVALID_PDF": "下载内容不是有效的 PDF 文件。",
   "DOI_PDF_DOWNLOAD_BAD_STATUS": "出版商返回了不可用的响应状态。",
   "DOI_PDF_DOWNLOAD_BAD_CONTENT_TYPE": "出版商返回的不是 PDF 响应。",

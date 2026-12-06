@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { config } from "../config.js";
-import { acquireTaskFileLock } from "../store/taskFileLock.js";
+import { acquireGlobalFileLock, acquireTaskFileLock } from "../store/taskFileLock.js";
+import { getStorageSummary } from "./storageQuota.js";
 import {
   getTask,
   getTaskPaths,
@@ -199,6 +200,12 @@ export async function downloadDoiPdfCandidate({ taskId, documentId, url } = {}) 
     return failure(DOI_PDF_DOWNLOAD_ERRORS.TASK_BUSY);
   }
 
+  const globalLock = acquireGlobalFileLock();
+  if (!globalLock) {
+    lock.release();
+    return failure(DOI_PDF_DOWNLOAD_ERRORS.TASK_BUSY);
+  }
+
   let stagingDir = null;
   let stagedPath = null;
   let finalPath = null;
@@ -224,7 +231,11 @@ export async function downloadDoiPdfCandidate({ taskId, documentId, url } = {}) 
       (sum, doc) => sum + (Number(doc.sizeBytes) || 0),
       0
     );
-    const remainingBytes = Math.max(0, config.maxTaskBytes - usedBytes);
+    const storage = await getStorageSummary();
+    const remainingBytes = Math.min(
+      Math.max(0, config.maxTaskBytes - usedBytes),
+      storage.availableBytes
+    );
     if (remainingBytes <= 0) {
       return failure(DOI_PDF_DOWNLOAD_ERRORS.NO_SPACE);
     }
@@ -281,6 +292,7 @@ export async function downloadDoiPdfCandidate({ taskId, documentId, url } = {}) 
     if (!committed && finalPath) {
       await rm(finalPath, { force: true }).catch(() => {});
     }
+    globalLock.release();
     lock.release();
   }
 }

@@ -7,7 +7,9 @@ import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { mkdir, open, rename, rm } from "node:fs/promises";
 import { config } from "../config.js";
-import { acquireTaskFileLock } from "../store/taskFileLock.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
+import { acquireGlobalFileLock, acquireTaskFileLock } from "../store/taskFileLock.js";
+import { getStorageSummary } from "../services/storageQuota.js";
 import {
   addDocuments,
   getTask,
@@ -18,7 +20,16 @@ import {
 
 const router = Router();
 const PDF_MAGIC = Buffer.from("%PDF-");
-const MAX_BATCH_FILES = 30;
+const MAX_BATCH_FILES = config.maxFiles;
+const uploadLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 10,
+  message: "上传请求过于频繁，请稍后再试。"
+});
+
+function formatMb(bytes) {
+  return Math.round(bytes / (1024 * 1024));
+}
 
 function sizeError(code, message) {
   const error = new Error(message);
@@ -28,7 +39,7 @@ function sizeError(code, message) {
 
 /**
  * 自定义流式存储：在文件流进入暂存目录时立即检查
- * 单文件 30 MB 和“本任务剩余可用空间”（200 MB - 已有文件）。
+ * 单文件限制、本任务剩余空间和 DATA_ROOT 总配额。
  * 超出时立刻中断该文件流，不把整批文件完整写入后再拒绝。
  */
 const streamingStorage = {
@@ -46,10 +57,22 @@ const streamingStorage = {
       transform(chunk, encoding, callback) {
         fileBytes += chunk.length;
         if (fileBytes > config.maxFileBytes) {
-          return callback(sizeError("FILE_TOO_LARGE", "单个文件超过 30 MB。"));
+          return callback(sizeError(
+            "FILE_TOO_LARGE",
+            `单个文件超过 ${formatMb(config.maxFileBytes)} MB。`
+          ));
         }
-        if (req.uploadBytesReceived + chunk.length > req.uploadRemainingBytes) {
-          return callback(sizeError("TASK_SIZE_LIMIT", "本任务剩余可用空间不足 200 MB。"));
+        if (req.uploadBytesReceived + chunk.length > req.taskRemainingBytes) {
+          return callback(sizeError(
+            "TASK_SIZE_LIMIT",
+            `本任务剩余可用空间不足 ${formatMb(config.maxTaskBytes)} MB。`
+          ));
+        }
+        if (req.uploadBytesReceived + chunk.length > req.storageRemainingBytes) {
+          return callback(sizeError(
+            "GLOBAL_STORAGE_LIMIT",
+            "Railway 云端持久卷剩余空间不足，请删除旧任务后重试。"
+          ));
         }
         req.uploadBytesReceived += chunk.length;
         callback(null, chunk);
@@ -129,8 +152,17 @@ async function cleanupUpload(req, movedFiles = []) {
 // 锁的取得/释放由 taskFileLock.js 共享，PDF 上传与后续 DOI 下载共用同一把锁。
 function acquireTaskUploadLock(req, res, next) {
   const taskId = req.params.taskId;
+  const globalLock = acquireGlobalFileLock();
+  if (!globalLock) {
+    return sendErrorResponse(req, res, 409, {
+      error: "GLOBAL_UPLOAD_IN_PROGRESS",
+      message: "已有文件上传或下载正在进行，请稍后再试。"
+    });
+  }
+
   const lock = acquireTaskFileLock(taskId);
   if (!lock) {
+    globalLock.release();
     return sendErrorResponse(req, res, 409, {
       error: "TASK_UPLOAD_IN_PROGRESS",
       message: "该任务已有上传正在进行，请稍后再试。"
@@ -138,9 +170,11 @@ function acquireTaskUploadLock(req, res, next) {
   }
 
   req.taskFileLock = lock;
+  req.globalFileLock = globalLock;
   req.uploadFinalized = false;
   req.uploadAbort = new AbortController();
   req.releaseTaskUploadLock = () => lock.release();
+  req.releaseGlobalUploadLock = () => globalLock.release();
 
   const onClose = () => {
     if (!req.uploadFinalized && !res.writableEnded) {
@@ -161,6 +195,7 @@ async function finalizeUpload(req, movedFiles = []) {
     await cleanupUpload(req, movedFiles);
   } finally {
     if (req.releaseTaskUploadLock) req.releaseTaskUploadLock();
+    if (req.releaseGlobalUploadLock) req.releaseGlobalUploadLock();
   }
 }
 
@@ -170,10 +205,12 @@ async function loadTask(req, res, next) {
     const task = await getTask(req.params.taskId);
     const existing = Array.isArray(task.documents) ? task.documents : [];
     const existingBytes = existing.reduce((sum, doc) => sum + (Number(doc.sizeBytes) || 0), 0);
+    const storage = await getStorageSummary();
     req.taskRecord = task;
     req.existingDocuments = existing;
     req.existingBytes = existingBytes;
-    req.uploadRemainingBytes = Math.max(0, config.maxTaskBytes - existingBytes);
+    req.taskRemainingBytes = Math.max(0, config.maxTaskBytes - existingBytes);
+    req.storageRemainingBytes = storage.availableBytes;
     req.uploadBytesReceived = 0;
     req.taskDir = taskDir;
     req.uploadsDir = uploadsDir;
@@ -195,7 +232,7 @@ function runUpload(req, res, next) {
   });
 }
 
-router.post("/:taskId/documents", acquireTaskUploadLock, loadTask, runUpload, async (req, res, next) => {
+router.post("/:taskId/documents", uploadLimiter, acquireTaskUploadLock, loadTask, runUpload, async (req, res, next) => {
   let movedFiles = [];
   try {
     if (req.uploadAbort?.signal.aborted) {
@@ -217,7 +254,7 @@ router.post("/:taskId/documents", acquireTaskUploadLock, loadTask, runUpload, as
       await finalizeUpload(req);
       return sendErrorResponse(req, res, 400, {
         error: "TOO_MANY_FILES",
-        message: "每次最多上传 30 个文件，请分批上传。"
+        message: `每次最多上传 ${MAX_BATCH_FILES} 个文件，请分批上传。`
       });
     }
 
@@ -238,7 +275,7 @@ router.post("/:taskId/documents", acquireTaskUploadLock, loadTask, runUpload, as
         await finalizeUpload(req);
         return sendErrorResponse(req, res, 413, {
           error: "FILE_TOO_LARGE",
-          message: `《${sanitizeDisplayName(file.originalname)}》超过 30 MB。`
+          message: `《${sanitizeDisplayName(file.originalname)}》超过 ${formatMb(config.maxFileBytes)} MB。`
         });
       }
       if (!(await hasPdfMagic(file.path))) {
@@ -250,12 +287,11 @@ router.post("/:taskId/documents", acquireTaskUploadLock, loadTask, runUpload, as
       }
     }
 
-    const confirmOver30 = String(req.body?.confirmOver30 || "").toLowerCase() === "true";
-    if (totalCount > 30 && !confirmOver30) {
+    if (totalCount > MAX_BATCH_FILES) {
       await finalizeUpload(req);
-      return sendErrorResponse(req, res, 409, {
-        error: "OVER_30_CONFIRM_REQUIRED",
-        message: "累计将超过 30 篇，请确认分批继续。",
+      return sendErrorResponse(req, res, 400, {
+        error: "TOO_MANY_FILES",
+        message: `每个任务最多 ${MAX_BATCH_FILES} 篇文献，请删除旧任务或分批处理。`,
         currentCount: existing.length,
         batchCount: files.length,
         totalCount
@@ -289,13 +325,9 @@ router.post("/:taskId/documents", acquireTaskUploadLock, loadTask, runUpload, as
 
     await finalizeUpload(req);
     const warnings = [];
-    if (totalCount < 10) {
-      warnings.push(`当前累计 ${totalCount} 篇，少于建议的 10 篇；缺口判断可能不可靠。`);
+    if (totalCount < config.minFiles) {
+      warnings.push(`当前累计 ${totalCount} 篇，少于建议的 ${config.minFiles} 篇；缺口判断可能不可靠。`);
     }
-    if (totalCount > 30) {
-      warnings.push(`当前累计 ${totalCount} 篇，超过 30 篇；已按确认继续，建议分批。`);
-    }
-
     return res.status(201).json({
       taskId: req.params.taskId,
       documents: documents.map(doc => ({
@@ -408,13 +440,19 @@ router.use(async (error, req, res, next) => {
   if (error?.code === "FILE_TOO_LARGE") {
     return sendErrorResponse(req, res, 413, {
       error: "FILE_TOO_LARGE",
-      message: "单个文件超过 30 MB。"
+      message: `单个文件超过 ${formatMb(config.maxFileBytes)} MB。`
     });
   }
   if (error?.code === "TASK_SIZE_LIMIT") {
     return sendErrorResponse(req, res, 413, {
       error: "TASK_SIZE_LIMIT",
-      message: "本任务剩余可用空间不足 200 MB，请分批或压缩后重试。"
+      message: `本任务剩余可用空间不足 ${formatMb(config.maxTaskBytes)} MB，请分批或压缩后重试。`
+    });
+  }
+  if (error?.code === "GLOBAL_STORAGE_LIMIT") {
+    return sendErrorResponse(req, res, 413, {
+      error: "GLOBAL_STORAGE_LIMIT",
+      message: "Railway 云端持久卷剩余空间不足，请删除旧任务后重试。"
     });
   }
   if (error?.code === "CLIENT_ABORTED" || error?.code === "ABORT_ERR" || error?.name === "AbortError") {
@@ -427,13 +465,13 @@ router.use(async (error, req, res, next) => {
     if (error.code === "LIMIT_FILE_SIZE") {
       return sendErrorResponse(req, res, 413, {
         error: "FILE_TOO_LARGE",
-        message: "单个文件超过 30 MB。"
+        message: `单个文件超过 ${formatMb(config.maxFileBytes)} MB。`
       });
     }
     if (error.code === "LIMIT_FILE_COUNT" || error.code === "LIMIT_UNEXPECTED_FILE") {
       return sendErrorResponse(req, res, 400, {
         error: "TOO_MANY_FILES",
-        message: "每次最多上传 30 个文件，请分批上传。"
+        message: `每次最多上传 ${MAX_BATCH_FILES} 个文件，请分批上传。`
       });
     }
     return sendErrorResponse(req, res, 400, {

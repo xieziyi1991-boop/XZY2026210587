@@ -14,3 +14,7 @@ export function setAnalysisResult(taskId, gaps) {
 export function getAnalysisResult(taskId) {
   return results.get(taskId) || null;
 }
+
+export function deleteAnalysisResult(taskId) {
+  results.delete(taskId);
+}

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { config } from "../config.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
 import { TaskError, getTask } from "../store/taskStore.js";
 import { getAnalysisResult, setAnalysisResult } from "../store/analysisResultStore.js";
 import {
@@ -15,13 +16,18 @@ import { createReportDocx } from "../services/reportExport.js";
 const taskAnalysisRouter = Router();
 const demoAnalysisRouter = Router();
 const exportAnalysisRouter = Router();
+const analysisLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 6,
+  message: "分析或选题请求过于频繁，请稍后再试。"
+});
 
 demoAnalysisRouter.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 
-taskAnalysisRouter.post("/:taskId/analyze", async (req, res) => {
+taskAnalysisRouter.post("/:taskId/analyze", analysisLimiter, async (req, res) => {
   try {
     await getTask(req.params.taskId);
   } catch (error) {
@@ -110,7 +116,7 @@ taskAnalysisRouter.post("/:taskId/analyze", async (req, res) => {
   }
 });
 
-taskAnalysisRouter.post("/:taskId/topics", async (req, res) => {
+taskAnalysisRouter.post("/:taskId/topics", analysisLimiter, async (req, res) => {
   try {
     await getTask(req.params.taskId);
   } catch (error) {

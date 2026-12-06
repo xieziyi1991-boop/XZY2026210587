@@ -312,6 +312,15 @@ import { config } from "./src/config.js";
 
 ## 6. 后续验收与条件
 
-1. 新增的 Mock 路由、DOCX 文件和完整页面流程已于 2026-12-04 完成本机浏览器验收；本地 Node 测试 14/14 通过（纯服务 + HTTP 集成），浏览器 E2E 自动化测试仍未运行。
+1. 新增的 Mock 路由、DOCX 文件和完整页面流程已于 2026-12-04 完成本机浏览器验收；本地 Node 测试当前 17/17 通过（纯服务 + HTTP 集成，含访问保护、健康检查、PDF 上传和删除）；浏览器 E2E 自动化测试仍未运行。
 2. 真实文献分析代码已实现但默认关闭；开发过程中未触发真实材料调用。真实模式需要 `LLM_MODE=real`、页面逐次外部发送确认和服务端进程环境变量 Key。P-04 预算暂不设上限但余额未单独核对；Q-01 不确定性已由用户接受。
-3. OCR、链接题录、产品级删除、部署和自动化测试仍属于后续工作。
+3. OCR、链接题录、浏览器 E2E 和公网部署验收仍属于后续工作。
+
+## 7. Railway 部署
+
+部署所需的 `railway.json`、`.env.example` 和容量/访问保护说明见 `docs/railway-deployment.md`。
+
+- 服务读取平台 `PORT`，默认监听 `0.0.0.0`；`DATA_ROOT` 指向 Railway Volume（通常 `/data`）。
+- 网页和全部 API 使用 HTTP Basic Auth；`/healthz` 公开用于平台健康检查。
+- 0.5 GB Volume 的默认安全上限为 384 MiB 总配额、150 MiB/任务、30 MiB/文件，不能支持旧版 200 MB/任务假设。
+- 初始验证必须使用 `LLM_MODE=mock` 和合成 PDF；`DEEPSEEK_API_KEY` 只能由用户在 Railway 控制台设置。
