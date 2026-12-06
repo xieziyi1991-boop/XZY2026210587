@@ -37,6 +37,7 @@ Railway 试用/Free 的 0.5 GB Volume 不能按旧限制“30 × 30 MB”或“�
 | `DATA_LOCATION_LABEL` | `Railway 云端持久卷`，用于页面告知 |
 | `ACCESS_USER` | 例如 `student` |
 | `ACCESS_PASSWORD` | **至少 12 个字符的访问密码，只在控制台 Secret 中设置** |
+| `REQUIRE_ACCESS_AUTH` | `1`，强制公开部署启用访问保护 |
 | `DEEPSEEK_API_KEY` | **只在控制台 Secret 中设置；验证阶段不设置也可以** |
 | `DATA_QUOTA_BYTES` | `402653184` |
 | `MAX_TASK_BYTES` | `157286400` |
